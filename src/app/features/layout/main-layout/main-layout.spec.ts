@@ -35,6 +35,7 @@ describe('MainLayout', () => {
             availablePaths: [
                 AvailablePathDto.fromJS({
                     id: 411,
+                    targetAreaId: 13,
                     name: 'Faramh -> Faramh Canals',
                     targetArea: { id: 13, name: 'Faramh Canals' },
                 }),
@@ -66,9 +67,15 @@ describe('MainLayout', () => {
                     location: { type: 'Area', id: 12, name: 'Faramh' },
                 },
                 paths: [
-                    { id: 411, name: 'Faramh -> Faramh Canals', travelTime: '00:12:03.6000000' },
+                    {
+                        id: 411,
+                        targetAreaId: 13,
+                        name: 'Faramh -> Faramh Canals',
+                        travelTime: '00:12:03.6000000',
+                    },
                     {
                         id: 511,
+                        targetAreaId: 14,
                         name: 'Faramh Canals -> Faramh Grassland',
                         travelTime: '00:12:03.6000000',
                     },
@@ -271,6 +278,7 @@ describe('MainLayout', () => {
         expect(
             rightPanel.querySelector('.main-layout__begin-travel-time').textContent.trim(),
         ).toBe('24m 07s');
+        const availablePathCallsBeforeBegin = getAreaAvailablePaths.mock.calls.length;
         beginTravelButton.dispatchEvent(new MouseEvent('click', { bubbles: true }));
         await fixture.whenStable();
         fixture.detectChanges();
@@ -278,6 +286,7 @@ describe('MainLayout', () => {
             expect.objectContaining({ characterId: 1, pathIds: [411, 511] }),
         );
         expect(getTravelDetails).toHaveBeenCalledWith(501);
+        expect(getAreaAvailablePaths).toHaveBeenCalledTimes(availablePathCallsBeforeBegin);
         fixture.detectChanges();
         expect(rightPanel.querySelector('#current-area-heading')).toBeNull();
         expect(rightPanel.querySelector('#available-areas-heading')).toBeNull();
@@ -309,6 +318,7 @@ describe('MainLayout', () => {
     it('loads the active travel route when character details report a travel id', async () => {
         await TestBed.inject(Router).navigateByUrl('/world-map');
         fixture.detectChanges();
+        const availablePathCalls = getAreaAvailablePaths.mock.calls.length;
         getTravelDetails.mockReturnValue(
             of(
                 GetTravelDetailsQueryResult.fromJS({
@@ -320,6 +330,7 @@ describe('MainLayout', () => {
                     paths: [
                         {
                             id: 411,
+                            targetAreaId: 13,
                             name: 'Faramh -> Faramh Canals',
                             travelTime: '00:12:03.6000000',
                         },
@@ -342,6 +353,7 @@ describe('MainLayout', () => {
 
         const rightPanel = fixture.nativeElement.querySelector('.main-layout__side--right');
         expect(getTravelDetails).toHaveBeenCalledWith(501);
+        expect(getAreaAvailablePaths).toHaveBeenCalledTimes(availablePathCalls);
         expect(rightPanel.querySelector('#current-area-heading')).toBeNull();
         expect(rightPanel.querySelector('#available-areas-heading')).toBeNull();
         expect(rightPanel.querySelectorAll('.main-layout__route-stop')).toHaveLength(2);

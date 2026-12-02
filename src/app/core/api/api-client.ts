@@ -2131,6 +2131,7 @@ export interface IGetTravelDetailsCharacterLocationDto {
 
 export class GetTravelDetailsPathDto implements IGetTravelDetailsPathDto {
     id!: number;
+    targetAreaId!: number;
     name!: string;
     distance!: number;
     dangerLevel!: number;
@@ -2155,6 +2156,7 @@ export class GetTravelDetailsPathDto implements IGetTravelDetailsPathDto {
                     this[property] = _data[property];
             }
             this.id = _data["id"];
+            this.targetAreaId = _data["targetAreaId"];
             this.name = _data["name"];
             this.distance = _data["distance"];
             this.dangerLevel = _data["dangerLevel"];
@@ -2177,6 +2179,7 @@ export class GetTravelDetailsPathDto implements IGetTravelDetailsPathDto {
                 data[property] = this[property];
         }
         data["id"] = this.id;
+        data["targetAreaId"] = this.targetAreaId;
         data["name"] = this.name;
         data["distance"] = this.distance;
         data["dangerLevel"] = this.dangerLevel;
@@ -2188,6 +2191,7 @@ export class GetTravelDetailsPathDto implements IGetTravelDetailsPathDto {
 
 export interface IGetTravelDetailsPathDto {
     id: number;
+    targetAreaId: number;
     name: string;
     distance: number;
     dangerLevel: number;

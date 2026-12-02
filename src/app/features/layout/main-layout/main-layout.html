@@ -67,7 +67,10 @@
             [attr.aria-label]="i18n.text.travelPanel"
         >
             @if (worldMapData.isTraveling()) {
-                <section class="main-layout__selected" aria-labelledby="active-travel-heading">
+                <section
+                    class="main-layout__selected main-layout__active-travel"
+                    aria-labelledby="active-travel-heading"
+                >
                     <h2 class="main-layout__section-heading" id="active-travel-heading">
                         {{ i18n.text.travelRoute }}
                     </h2>
