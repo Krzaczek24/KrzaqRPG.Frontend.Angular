@@ -82,36 +82,46 @@
                             </time>
                         </p>
                         @if (worldMapData.travelRoute().length > 0) {
-                            <ol
-                                class="main-layout__travel-list main-layout__travel-list--selected main-layout__route-timeline"
-                            >
-                                @for (stop of worldMapData.travelRoute(); track $index) {
-                                    <li
-                                        class="main-layout__route-stop"
-                                        [attr.aria-label]="stop.area.name + ': ' + routeStatusLabel(stop.status)"
-                                        [attr.aria-current]="stop.status === 'current' ? 'location' : null"
-                                    >
-                                        <span
-                                            class="main-layout__route-dot"
-                                            [style.background-color]="routeDotColor(stop.status)"
-                                        ></span>
-                                        <span>{{ stop.area.name }}</span>
-                                        @if (stop.travelTime !== undefined) {
-                                            <span class="main-layout__travel-time">
-                                                @if (stop.travelTime === null) {
-                                                    {{ i18n.text.travelTimeUnavailable }}
-                                                } @else {
-                                                    + {{ stop.travelTime }}
-                                                }
-                                            </span>
-                                        }
-                                    </li>
-                                }
-                            </ol>
+                            <div class="main-layout__route-scroll">
+                                <ol
+                                    class="main-layout__travel-list main-layout__travel-list--selected main-layout__route-timeline"
+                                >
+                                    @for (stop of worldMapData.travelRoute(); track $index) {
+                                        <li
+                                            class="main-layout__route-stop"
+                                            [attr.aria-label]="stop.area.name + ': ' + routeStatusLabel(stop.status)"
+                                            [attr.aria-current]="stop.status === 'current' ? 'location' : null"
+                                        >
+                                            <span
+                                                class="main-layout__route-dot"
+                                                [style.background-color]="routeDotColor(stop.status)"
+                                            ></span>
+                                            <span>{{ stop.area.name }}</span>
+                                            @if (stop.travelTime !== undefined) {
+                                                <span class="main-layout__travel-time">
+                                                    @if (stop.travelTime === null) {
+                                                        {{ i18n.text.travelTimeUnavailable }}
+                                                    } @else {
+                                                        {{ stop.travelTime }}
+                                                    }
+                                                </span>
+                                            }
+                                        </li>
+                                    }
+                                </ol>
+                            </div>
                         } @else if (worldMapData.isLoadingTravelRoute()) {
                             <p class="main-layout__empty">{{ i18n.text.travelRouteLoading }}</p>
                         } @else if (worldMapData.travelRouteUnavailable()) {
                             <p class="main-layout__empty">{{ i18n.text.travelRouteUnavailable }}</p>
+                        }
+                        @if (worldMapData.travelEndTimestamp(); as endTimestamp) {
+                            <p class="main-layout__travel-end">
+                                {{ i18n.text.travelExpectedEndAt }}
+                                <time [attr.datetime]="endTimestamp.toISOString()">
+                                    {{ formatTravelTimestamp(endTimestamp) }}
+                                </time>
+                            </p>
                         }
                     } @else if (worldMapData.isLoadingTravel()) {
                         <p class="main-layout__empty">{{ i18n.text.travelRouteLoading }}</p>

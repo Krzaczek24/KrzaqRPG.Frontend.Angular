@@ -22,6 +22,7 @@ export interface Translations {
     currentAreaUnavailable: string;
     travelRoute: string;
     travelStartedAt: string;
+    travelExpectedEndAt: string;
     currentTravelArea: string;
     travelDestinationArea: string;
     visitedTravelArea: string;

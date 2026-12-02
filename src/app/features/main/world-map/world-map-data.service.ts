@@ -32,6 +32,17 @@ export class WorldMapDataService {
     public readonly character = signal<GetCharacterDetailsQueryResult | null>(null);
     public readonly currentTravelId = signal<number | null>(null);
     public readonly travelDetails = signal<GetTravelDetailsQueryResult | null>(null);
+    public readonly travelEndTimestamp = computed(() => {
+        const travel = this.travelDetails();
+        if (!travel || !travel.startTimestamp || Number.isNaN(travel.startTimestamp.getTime())) {
+            return null;
+        }
+
+        const duration = this.parseTravelTime(travel.totalTravelTime);
+        return duration === null
+            ? null
+            : new Date(travel.startTimestamp.getTime() + duration);
+    });
     public readonly travelRoute = signal<TravelRouteStop[]>([]);
     public readonly isLoadingTravel = signal(false);
     public readonly isLoadingTravelRoute = signal(false);

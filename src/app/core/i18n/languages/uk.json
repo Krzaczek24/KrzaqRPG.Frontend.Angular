@@ -16,6 +16,7 @@
     "currentAreaUnavailable": "Місцевість недоступна",
     "travelRoute": "Маршрут подорожі",
     "travelStartedAt": "Розпочато",
+    "travelExpectedEndAt": "Завершується",
     "currentTravelArea": "Поточна",
     "travelDestinationArea": "Мета",
     "visitedTravelArea": "Відвідана",

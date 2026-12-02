@@ -16,6 +16,7 @@
     "currentAreaUnavailable": "Area unavailable",
     "travelRoute": "Travel route",
     "travelStartedAt": "Started",
+    "travelExpectedEndAt": "Ends",
     "currentTravelArea": "Current",
     "travelDestinationArea": "Destination",
     "visitedTravelArea": "Visited",

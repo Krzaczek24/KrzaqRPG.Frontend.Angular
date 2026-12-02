@@ -76,10 +76,17 @@ export class MainLayout {
     }
 
     public formatTravelTimestamp(timestamp: Date): string {
-        return timestamp.toLocaleString(this.i18n.language(), {
-            dateStyle: 'medium',
-            timeStyle: 'short',
+        const date = timestamp.toLocaleDateString('en-GB', {
+            day: '2-digit',
+            month: '2-digit',
+            year: 'numeric',
         });
+        const time = timestamp.toLocaleTimeString('en-GB', {
+            hour: '2-digit',
+            minute: '2-digit',
+            hourCycle: 'h23',
+        });
+        return `${date} ${time}`;
     }
 
     public routeStatusLabel(status: TravelRouteStop['status']): string {

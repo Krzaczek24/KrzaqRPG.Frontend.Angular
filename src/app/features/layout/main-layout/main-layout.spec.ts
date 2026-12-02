@@ -291,6 +291,22 @@ describe('MainLayout', () => {
         expect(rightPanel.querySelector('#current-area-heading')).toBeNull();
         expect(rightPanel.querySelector('#available-areas-heading')).toBeNull();
         expect(rightPanel.querySelector('.main-layout__begin-travel')).toBeNull();
+        const routeScroll = rightPanel.querySelector('.main-layout__route-scroll');
+        expect(routeScroll.contains(rightPanel.querySelector('#active-travel-heading'))).toBe(false);
+        expect(routeScroll.contains(rightPanel.querySelector('.main-layout__travel-start'))).toBe(
+            false,
+        );
+        expect(routeScroll.contains(rightPanel.querySelector('.main-layout__travel-end'))).toBe(
+            false,
+        );
+        expect(routeScroll.children).toHaveLength(1);
+        expect(routeScroll.firstElementChild.classList.contains('main-layout__route-timeline')).toBe(
+            true,
+        );
+        expect(
+            getComputedStyle(rightPanel.querySelector('.main-layout__active-travel')).overflowY,
+        ).toBe('visible');
+        expect(getComputedStyle(routeScroll).overflow).toBe('auto');
         expect(
             Array.from(rightPanel.querySelectorAll('.main-layout__route-stop > span:nth-child(2)'), (area: Element) =>
                 area.textContent?.trim(),
@@ -309,10 +325,18 @@ describe('MainLayout', () => {
                 rightPanel.querySelectorAll('.main-layout__route-stop .main-layout__travel-time'),
                 (time: Element) => time.textContent.trim(),
             ),
-        ).toEqual(['+ 12m 03s', '+ 12m 03s']);
+        ).toEqual(['12m 03s', '12m 03s']);
         expect(rightPanel.querySelector('.main-layout__travel-start time').textContent.trim()).toContain(
             '2026',
         );
+        const travelEnd = rightPanel.querySelector('.main-layout__travel-end time');
+        expect(travelEnd.getAttribute('datetime')).toBe('2026-12-02T10:24:07.200Z');
+        expect(
+            rightPanel
+                .querySelector('.main-layout__route-timeline')
+                .compareDocumentPosition(travelEnd.parentElement) & Node.DOCUMENT_POSITION_FOLLOWING,
+        ).toBeTruthy();
+        expect(getComputedStyle(travelEnd.parentElement).marginTop).toBe('2px');
     });
 
     it('loads the active travel route when character details report a travel id', async () => {
@@ -419,6 +443,14 @@ describe('MainLayout', () => {
         expect(
             footerActions.querySelector('.main-layout__logout').getAttribute('data-tooltip'),
         ).toBe('Wyloguj');
+    });
+
+    it('formats travel timestamps with a 24-hour clock', () => {
+        TestBed.inject(I18nService).setLanguage('en');
+        const timestamp = new Date(2026, 11, 2, 13, 5);
+
+        expect(component.formatTravelTimestamp(timestamp)).toBe('02/12/2026 13:05');
+        expect(component.formatTravelTimestamp(timestamp)).not.toMatch(/\b(?:AM|PM)\b/i);
     });
 
     it('should translate both playtime labels when language changes', () => {
