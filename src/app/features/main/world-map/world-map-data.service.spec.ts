@@ -20,6 +20,7 @@ describe('WorldMapDataService', () => {
             totalTravelTime: `00:${totalMinutes}:00.0000000`,
         });
     });
+    const cancelTravel = vi.fn(() => of(undefined));
     const areas = [
         AreaDto.fromJS({ id: 1, name: 'Starting area' }),
         AreaDto.fromJS({ id: 2, name: 'Second area' }),
@@ -70,6 +71,7 @@ describe('WorldMapDataService', () => {
 
     beforeEach(() => {
         estimateTravel.mockClear();
+        cancelTravel.mockClear();
         TestBed.configureTestingModule({
             providers: [
                 {
@@ -87,6 +89,7 @@ describe('WorldMapDataService', () => {
                         getAreaAvailablePaths: (areaId: number) =>
                             of({ availablePaths: pathsByArea.get(areaId) ?? [] }),
                         estimateTravel,
+                        cancelTravel,
                     },
                 },
             ],
@@ -176,6 +179,30 @@ describe('WorldMapDataService', () => {
         service.selectArea(pathsByArea.get(1)![0].targetArea);
 
         expect(service.selectedPaths()[0].coordinates).toEqual({ x: 300, y: 400 });
+    });
+
+    it('cancels the active travel and restores planning from the current area', () => {
+        service.character.set(
+            GetCharacterDetailsQueryResult.fromJS({
+                id: 1,
+                name: 'Hero',
+                location: { type: 'Path', id: 12, name: 'Starting -> Second' },
+                currentTravelId: 501,
+            }),
+        );
+        service.currentTravelId.set(501);
+        service.travelRoute.set([
+            { area: areas[0], status: 'current', travelTime: undefined },
+            { area: areas[1], status: 'destination', travelTime: '1m 00s' },
+        ]);
+
+        service.cancelTravel();
+
+        expect(cancelTravel).toHaveBeenCalledWith(501);
+        expect(service.isTraveling()).toBe(false);
+        expect(service.travelRoute()).toEqual([]);
+        expect(service.currentArea()?.id).toBe(1);
+        expect(service.availableDestinations().map((path) => path.targetArea.id)).toEqual([2]);
     });
 
 });

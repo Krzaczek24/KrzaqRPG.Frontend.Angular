@@ -123,6 +123,56 @@
                                 </time>
                             </p>
                         }
+                        @if (worldMapData.travelCancellationError()) {
+                            <p class="main-layout__empty" role="alert">
+                                {{ i18n.text.travelCancellationFailed }}
+                            </p>
+                        }
+                        <button
+                            class="main-layout__begin-travel main-layout__cancel-travel-trigger"
+                            type="button"
+                            [disabled]="worldMapData.isCancellingTravel()"
+                            (click)="cancelTravelConfirmation.showModal()"
+                        >
+                            @if (worldMapData.isCancellingTravel()) {
+                                {{ i18n.text.cancellingTravel }}
+                            } @else {
+                                {{ i18n.text.cancelTravel }}
+                            }
+                        </button>
+                        <dialog
+                            #cancelTravelConfirmation
+                            class="main-layout__cancel-dialog"
+                            aria-labelledby="cancel-travel-title"
+                            aria-describedby="cancel-travel-description"
+                        >
+                            <h2 id="cancel-travel-title">
+                                {{ i18n.text.cancelTravelConfirmationTitle }}
+                            </h2>
+                            <p id="cancel-travel-description">
+                                {{ i18n.text.cancelTravelConfirmationMessage }}
+                            </p>
+                            <div class="main-layout__cancel-dialog-actions">
+                                <button
+                                    class="main-layout__control main-layout__cancel-travel-dismiss"
+                                    type="button"
+                                    (click)="cancelTravelConfirmation.close()"
+                                >
+                                    {{ i18n.text.continueTravel }}
+                                </button>
+                                <button
+                                    class="main-layout__control main-layout__cancel-travel-confirm"
+                                    type="button"
+                                    [disabled]="worldMapData.isCancellingTravel()"
+                                    (click)="
+                                        worldMapData.cancelTravel();
+                                        cancelTravelConfirmation.close()
+                                    "
+                                >
+                                    {{ i18n.text.confirmCancelTravel }}
+                                </button>
+                            </div>
+                        </dialog>
                     } @else if (worldMapData.isLoadingTravel()) {
                         <p class="main-layout__empty">{{ i18n.text.travelRouteLoading }}</p>
                     } @else {
@@ -138,6 +188,11 @@
                         <p class="main-layout__area-name">{{ area.name }}</p>
                     } @else {
                         <p class="main-layout__empty">{{ i18n.text.currentAreaUnavailable }}</p>
+                    }
+                    @if (worldMapData.travelPlanningError()) {
+                        <p class="main-layout__empty" role="alert">
+                            {{ i18n.text.travelPlanningRefreshFailed }}
+                        </p>
                     }
                 </section>
 

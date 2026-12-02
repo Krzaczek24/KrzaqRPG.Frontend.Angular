@@ -6,7 +6,7 @@ import {
     GetCharacterDetailsQueryResult,
 } from '../../../core/api/api-client';
 import { WorldMap } from './world-map';
-import { WorldMapDataService } from './world-map-data.service';
+import { TravelRouteStop, WorldMapDataService } from './world-map-data.service';
 
 describe('WorldMap', () => {
     let component: WorldMap;
@@ -34,6 +34,7 @@ describe('WorldMap', () => {
         }),
     ];
     const selectedPaths = signal<AreaDto[]>([]);
+    const travelRoute = signal<TravelRouteStop[]>([]);
     const availablePaths = signal(paths);
     const availableDestinations = computed(() => {
         const selectedAreas = selectedPaths();
@@ -58,6 +59,7 @@ describe('WorldMap', () => {
             }),
         );
         selectedPaths.set([]);
+        travelRoute.set([]);
         availablePaths.set(paths);
         await TestBed.configureTestingModule({
             imports: [WorldMap],
@@ -71,6 +73,7 @@ describe('WorldMap', () => {
                         availablePaths,
                         availableDestinations,
                         selectedPaths,
+                        travelRoute,
                         isAreaReachable: (areaId: number) =>
                             availableDestinations().some((path) => path.targetArea.id === areaId),
                         canSelectArea: (areaId: number) =>
@@ -307,6 +310,31 @@ describe('WorldMap', () => {
             lastStops[0].getAttribute('stop-color'),
         );
         expect(lastStops[1].getAttribute('stop-color')).toBe('#dfb783');
+    });
+
+    it('draws the active travel route without making it editable', () => {
+        const destination = AreaDto.fromJS({
+            id: 999,
+            name: 'Final place',
+            coordinates: { x: 700, y: 900 },
+        });
+        travelRoute.set([
+            { area: areas[0], status: 'current', travelTime: undefined },
+            { area: areas[2], status: 'upcoming', travelTime: '12m 00s' },
+            { area: destination, status: 'destination', travelTime: '12m 00s' },
+        ]);
+        fixture.detectChanges();
+
+        const route = fixture.nativeElement.querySelector('.world-map__route-outline');
+        const destinationMarker = fixture.nativeElement.querySelector(
+            '.world-map__player--destination',
+        );
+
+        expect(route.getAttribute('d')).toMatch(/^M 14,7 L /);
+        expect(route.getAttribute('d')).toMatch(/L 35,45$/);
+        expect(destinationMarker.style.left).toBe('35%');
+        expect(destinationMarker.style.top).toBe('45%');
+        expect(selectedPaths()).toEqual([]);
     });
 
     it('uses configured map waypoints between connected areas', () => {

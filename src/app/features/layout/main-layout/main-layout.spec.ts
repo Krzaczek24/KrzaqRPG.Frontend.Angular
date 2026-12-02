@@ -63,6 +63,7 @@ describe('MainLayout', () => {
         }),
     );
     const beginTravel = vi.fn(() => of({ id: 501 }));
+    const cancelTravel = vi.fn(() => of(undefined));
     const getTravelDetails = vi.fn(() =>
         of(
             GetTravelDetailsQueryResult.fromJS({
@@ -96,6 +97,7 @@ describe('MainLayout', () => {
         getAreaAvailablePaths.mockClear();
         estimateTravel.mockClear();
         beginTravel.mockClear();
+        cancelTravel.mockClear();
         getTravelDetails.mockClear();
         characterDetailsSubject = new BehaviorSubject(
             GetCharacterDetailsQueryResult.fromJS({
@@ -127,6 +129,7 @@ describe('MainLayout', () => {
                         getAreaAvailablePaths,
                         estimateTravel,
                         beginTravel,
+                        cancelTravel,
                         getTravelDetails,
                     },
                 },
@@ -297,7 +300,12 @@ describe('MainLayout', () => {
         fixture.detectChanges();
         expect(rightPanel.querySelector('#current-area-heading')).toBeNull();
         expect(rightPanel.querySelector('#available-areas-heading')).toBeNull();
-        expect(rightPanel.querySelector('.main-layout__begin-travel')).toBeNull();
+        expect(
+            rightPanel.querySelector(
+                '.main-layout__begin-travel:not(.main-layout__cancel-travel-trigger)',
+            ),
+        ).toBeNull();
+        expect(rightPanel.querySelector('.main-layout__cancel-travel-trigger')).not.toBeNull();
         const routeScroll = rightPanel.querySelector('.main-layout__route-scroll');
         expect(routeScroll.contains(rightPanel.querySelector('#active-travel-heading'))).toBe(false);
         expect(routeScroll.contains(rightPanel.querySelector('.main-layout__travel-start'))).toBe(
@@ -346,7 +354,7 @@ describe('MainLayout', () => {
         expect(getComputedStyle(travelEnd.parentElement).marginTop).toBe('2px');
     });
 
-    it('loads the active travel route when character details report a travel id', async () => {
+    it('loads and can cancel the active travel route', async () => {
         await TestBed.inject(Router).navigateByUrl('/world-map');
         fixture.detectChanges();
         const availablePathCalls = getAreaAvailablePaths.mock.calls.length;
@@ -418,6 +426,38 @@ describe('MainLayout', () => {
         expect(fixture.nativeElement.querySelector('.main-layout__clock').textContent).toMatch(
             /^\d{2}:\d{2}:\d{2}$/,
         );
+
+        const cancelButton = rightPanel.querySelector(
+            '.main-layout__cancel-travel-trigger',
+        ) as HTMLButtonElement;
+        const dialog = rightPanel.querySelector(
+            '.main-layout__cancel-dialog',
+        ) as HTMLDialogElement;
+        const showModal = vi.fn(() => dialog.setAttribute('open', ''));
+        const close = vi.fn(() => dialog.removeAttribute('open'));
+        Object.defineProperty(dialog, 'showModal', { configurable: true, value: showModal });
+        Object.defineProperty(dialog, 'close', { configurable: true, value: close });
+
+        cancelButton.click();
+        expect(showModal).toHaveBeenCalledOnce();
+        expect(dialog.hasAttribute('open')).toBe(true);
+        expect(cancelTravel).not.toHaveBeenCalled();
+
+        (dialog.querySelector('.main-layout__cancel-travel-dismiss') as HTMLButtonElement).click();
+        expect(close).toHaveBeenCalledOnce();
+        expect(cancelTravel).not.toHaveBeenCalled();
+
+        cancelButton.click();
+        (
+            dialog.querySelector('.main-layout__cancel-travel-confirm') as HTMLButtonElement
+        ).click();
+        await fixture.whenStable();
+        fixture.detectChanges();
+
+        expect(cancelTravel).toHaveBeenCalledWith(501);
+        expect(rightPanel.querySelector('#active-travel-heading')).toBeNull();
+        expect(rightPanel.querySelector('#current-area-heading')).toBeTruthy();
+        expect(getAreaAvailablePaths).toHaveBeenLastCalledWith(12);
     });
 
     it('should keep navigation controls in the header and left side panel', () => {

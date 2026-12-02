@@ -56,7 +56,9 @@ export class WorldMap {
     }
 
     public get destinationPosition(): { x: number; y: number; name: string } | null {
-        const area = this.worldMapData.selectedPaths().at(-1);
+        const travelRoute = this.worldMapData.travelRoute();
+        const area =
+            travelRoute.at(-1)?.area ?? this.worldMapData.selectedPaths().at(-1);
         const position = area ? this.getAreaPosition(area) : null;
         if (!position || !area) {
             return null;
@@ -79,7 +81,11 @@ export class WorldMap {
             endColor: string;
         }[];
     } | null {
-        const areas = [this.worldMapData.currentArea(), ...this.worldMapData.selectedPaths()];
+        const travelRoute = this.worldMapData.travelRoute();
+        const areas =
+            travelRoute.length > 0
+                ? travelRoute.map(({ area }) => area)
+                : [this.worldMapData.currentArea(), ...this.worldMapData.selectedPaths()];
         const route = areas
             .flatMap((area, index) => {
                 const position = area ? this.getAreaPosition(area) : null;

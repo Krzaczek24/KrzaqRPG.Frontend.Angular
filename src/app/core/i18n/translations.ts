@@ -23,6 +23,14 @@ export interface Translations {
     travelRoute: string;
     travelStartedAt: string;
     travelExpectedEndAt: string;
+    cancelTravel: string;
+    cancellingTravel: string;
+    cancelTravelConfirmationTitle: string;
+    cancelTravelConfirmationMessage: string;
+    confirmCancelTravel: string;
+    continueTravel: string;
+    travelCancellationFailed: string;
+    travelPlanningRefreshFailed: string;
     currentTravelArea: string;
     travelDestinationArea: string;
     visitedTravelArea: string;

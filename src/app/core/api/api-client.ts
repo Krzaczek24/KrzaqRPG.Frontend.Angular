@@ -53,6 +53,10 @@ export interface IApiClient {
      */
     getTravelDetails(travelId: number): Observable<GetTravelDetailsQueryResult>;
     /**
+     * @return OK
+     */
+    cancelTravel(travelId: number): Observable<void>;
+    /**
      * @param characterId (optional) 
      * @param pathIds (optional) 
      * @return OK
@@ -950,6 +954,106 @@ export class ApiClient implements IApiClient {
     }
 
     /**
+     * @return OK
+     */
+    cancelTravel(travelId: number): Observable<void> {
+        let url_ = this.baseUrl + "/api/travels/{travelId}/cancel";
+        if (travelId === undefined || travelId === null)
+            throw new globalThis.Error("The parameter 'travelId' must be defined.");
+        url_ = url_.replace("{travelId}", encodeURIComponent("" + travelId));
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_ : any = {
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+            })
+        };
+
+        return this.http.request("patch", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processCancelTravel(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processCancelTravel(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<void>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<void>;
+        }));
+    }
+
+    protected processCancelTravel(response: HttpResponseBase): Observable<void> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 200) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return _observableOf(null as any);
+            }));
+        } else if (status === 201) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return _observableOf(null as any);
+            }));
+        } else if (status === 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return _observableOf(null as any);
+            }));
+        } else if (status === 400) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result400: any = null;
+            let resultData400 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result400 = ErrorResponse.fromJS(resultData400);
+            return throwException("Bad Request", status, _responseText, _headers, result400);
+            }));
+        } else if (status === 401) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result401: any = null;
+            let resultData401 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result401 = ErrorResponse.fromJS(resultData401);
+            return throwException("Unauthorized", status, _responseText, _headers, result401);
+            }));
+        } else if (status === 403) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result403: any = null;
+            let resultData403 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result403 = ErrorResponse.fromJS(resultData403);
+            return throwException("Forbidden", status, _responseText, _headers, result403);
+            }));
+        } else if (status === 404) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result404: any = null;
+            let resultData404 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result404 = ErrorResponse.fromJS(resultData404);
+            return throwException("Not Found", status, _responseText, _headers, result404);
+            }));
+        } else if (status === 409) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result409: any = null;
+            let resultData409 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result409 = ErrorResponse.fromJS(resultData409);
+            return throwException("Conflict", status, _responseText, _headers, result409);
+            }));
+        } else if (status === 500) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result500: any = null;
+            let resultData500 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result500 = ErrorResponse.fromJS(resultData500);
+            return throwException("Internal Server Error", status, _responseText, _headers, result500);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+
+    /**
      * @param characterId (optional) 
      * @param pathIds (optional) 
      * @return OK
@@ -1716,7 +1820,7 @@ export interface ICreateCharacterCommandResult {
     [key: string]: any;
 }
 
-export type ErrorCode = "Unknown" | "Unauthorized" | "Forbidden" | "TokenExpired" | "InvalidToken" | "TokenExists" | "NameAlreadyInUse" | "CharacterNotFound" | "CharacterInTravel" | "CharacterNotInTravelStartingArea" | "AreaNotFound" | "PathNotFound" | "TravelNotFound" | "InvalidTravelPaths";
+export type ErrorCode = "Unknown" | "Unauthorized" | "Forbidden" | "TokenExpired" | "InvalidToken" | "TokenExists" | "NameAlreadyInUse" | "CharacterNotFound" | "CharacterInTravel" | "CharacterNotInTravelStartingArea" | "AreaNotFound" | "PathNotFound" | "TravelNotFound" | "TravelNotActive" | "InvalidTravelPaths";
 
 export class ErrorModelOfErrorCode implements IErrorModelOfErrorCode {
     code?: ErrorCode;
@@ -2131,12 +2235,14 @@ export interface IGetTravelDetailsCharacterLocationDto {
 
 export class GetTravelDetailsPathDto implements IGetTravelDetailsPathDto {
     id!: number;
-    targetAreaId!: number;
     name!: string;
     distance!: number;
     dangerLevel!: number;
     dangerProbability!: number;
     travelTime!: string;
+    targetAreaId!: number;
+    eventsGenerated!: boolean;
+    events!: GetTravelDetailsPathEventDto[];
 
     [key: string]: any;
 
@@ -2147,6 +2253,9 @@ export class GetTravelDetailsPathDto implements IGetTravelDetailsPathDto {
                     (this as any)[property] = (data as any)[property];
             }
         }
+        if (!data) {
+            this.events = [];
+        }
     }
 
     init(_data?: any) {
@@ -2156,12 +2265,18 @@ export class GetTravelDetailsPathDto implements IGetTravelDetailsPathDto {
                     this[property] = _data[property];
             }
             this.id = _data["id"];
-            this.targetAreaId = _data["targetAreaId"];
             this.name = _data["name"];
             this.distance = _data["distance"];
             this.dangerLevel = _data["dangerLevel"];
             this.dangerProbability = _data["dangerProbability"];
             this.travelTime = _data["travelTime"];
+            this.targetAreaId = _data["targetAreaId"];
+            this.eventsGenerated = _data["eventsGenerated"];
+            if (Array.isArray(_data["events"])) {
+                this.events = [] as any;
+                for (let item of _data["events"])
+                    this.events!.push(GetTravelDetailsPathEventDto.fromJS(item));
+            }
         }
     }
 
@@ -2179,24 +2294,88 @@ export class GetTravelDetailsPathDto implements IGetTravelDetailsPathDto {
                 data[property] = this[property];
         }
         data["id"] = this.id;
-        data["targetAreaId"] = this.targetAreaId;
         data["name"] = this.name;
         data["distance"] = this.distance;
         data["dangerLevel"] = this.dangerLevel;
         data["dangerProbability"] = this.dangerProbability;
         data["travelTime"] = this.travelTime;
+        data["targetAreaId"] = this.targetAreaId;
+        data["eventsGenerated"] = this.eventsGenerated;
+        if (Array.isArray(this.events)) {
+            data["events"] = [];
+            for (let item of this.events)
+                data["events"].push(item ? item.toJSON() : undefined as any);
+        }
         return data;
     }
 }
 
 export interface IGetTravelDetailsPathDto {
     id: number;
-    targetAreaId: number;
     name: string;
     distance: number;
     dangerLevel: number;
     dangerProbability: number;
     travelTime: string;
+    targetAreaId: number;
+    eventsGenerated: boolean;
+    events: GetTravelDetailsPathEventDto[];
+
+    [key: string]: any;
+}
+
+export class GetTravelDetailsPathEventDto implements IGetTravelDetailsPathEventDto {
+    id!: number;
+    type!: string;
+    handled!: boolean;
+
+    [key: string]: any;
+
+    constructor(data?: IGetTravelDetailsPathEventDto) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            for (var property in _data) {
+                if (_data.hasOwnProperty(property))
+                    this[property] = _data[property];
+            }
+            this.id = _data["id"];
+            this.type = _data["type"];
+            this.handled = _data["handled"];
+        }
+    }
+
+    static fromJS(data: any): GetTravelDetailsPathEventDto {
+        data = typeof data === 'object' ? data : {};
+        let result = new GetTravelDetailsPathEventDto();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        for (var property in this) {
+            if (this.hasOwnProperty(property))
+                data[property] = this[property];
+        }
+        data["id"] = this.id;
+        data["type"] = this.type;
+        data["handled"] = this.handled;
+        return data;
+    }
+}
+
+export interface IGetTravelDetailsPathEventDto {
+    id: number;
+    type: string;
+    handled: boolean;
 
     [key: string]: any;
 }

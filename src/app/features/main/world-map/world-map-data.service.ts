@@ -46,6 +46,9 @@ export class WorldMapDataService {
     public readonly travelRoute = signal<TravelRouteStop[]>([]);
     public readonly isLoadingTravel = signal(false);
     public readonly isLoadingTravelRoute = signal(false);
+    public readonly isCancellingTravel = signal(false);
+    public readonly travelCancellationError = signal(false);
+    public readonly travelPlanningError = signal(false);
     public readonly travelRouteUnavailable = signal(false);
     public readonly isTraveling = computed(() => this.currentTravelId() !== null);
     public readonly availablePaths = signal<AvailablePathDto[]>([]);
@@ -113,6 +116,7 @@ export class WorldMapDataService {
             .subscribe({
                 next: (character) => {
                     this.character.set(character);
+                    this.travelPlanningError.set(false);
                     if (
                         character.currentTravelId !== undefined &&
                         character.currentTravelId !== null
@@ -284,6 +288,81 @@ export class WorldMapDataService {
                 error: (error: unknown) => {
                     console.error('Failed to begin travel.', error);
                     this.isBeginningTravel.set(false);
+                },
+            });
+    }
+
+    public cancelTravel(): void {
+        const character = this.character();
+        const travelId = this.currentTravelId();
+        if (!character || travelId === null || this.isCancellingTravel()) {
+            return;
+        }
+
+        this.isCancellingTravel.set(true);
+        this.travelCancellationError.set(false);
+        this.travelPlanningError.set(false);
+        this.apiClient
+            .cancelTravel(travelId)
+            .pipe(takeUntilDestroyed(this.destroyRef))
+            .subscribe({
+                next: () => {
+                    this.currentTravelId.set(null);
+                    this.character.set(
+                        GetCharacterDetailsQueryResult.fromJS({
+                            ...character.toJSON(),
+                            currentTravelId: undefined,
+                        }),
+                    );
+                    this.travelDetails.set(null);
+                    this.travelRoute.set([]);
+                    this.travelRouteStartAreaId = undefined;
+                    this.travelRouteRequestId++;
+                    this.isLoadingTravel.set(false);
+                    this.isLoadingTravelRoute.set(false);
+                    this.travelRouteUnavailable.set(false);
+                    this.travelStarted.set(false);
+                    this.selectedPaths.set([]);
+                    this.selectedPathIds.set([]);
+                    this.selectedPathTravelTimes.set([]);
+                    this.selectedPathDurations = [];
+                    this.selectedRouteTravelTime.set(undefined);
+                    this.travelTimes.set({});
+                    this.availablePaths.set([]);
+                    this.isCancellingTravel.set(false);
+                    this.pathsRequestId++;
+                    this.estimatesRequestId++;
+                    this.apiClient
+                        .getCharacterDetails(character.id)
+                        .pipe(takeUntilDestroyed(this.destroyRef))
+                        .subscribe({
+                            next: (updatedCharacter) => {
+                                const refreshedCharacter =
+                                    GetCharacterDetailsQueryResult.fromJS({
+                                        ...updatedCharacter.toJSON(),
+                                        currentTravelId: undefined,
+                                    });
+                                this.character.set(refreshedCharacter);
+                                const currentArea = this.currentArea();
+                                if (currentArea) {
+                                    this.loadAvailablePaths(currentArea.id);
+                                } else {
+                                    this.travelPlanningError.set(true);
+                                }
+                            },
+                            error: (error: unknown) => {
+                                console.error(
+                                    'Failed to reload character details after cancelling travel.',
+                                    error,
+                                );
+                                this.travelPlanningError.set(true);
+                            },
+                        });
+                },
+                error: (error: unknown) => {
+                    console.error(`Failed to cancel travel ${travelId}.`, error);
+                    this.isCancellingTravel.set(false);
+                    this.travelCancellationError.set(true);
                 },
             });
     }
