@@ -633,7 +633,6 @@ const ROUTE_WAYPOINTS: Partial<Record<RouteKey, readonly WorldMapRoutePoint[]>> 
         { x: 624, y: 1327 },
     ],
     '49-51': [ // Southern Outpost - The Broken Arrow Inn
-        { x: 715, y: 1015 },
         { x: 721, y: 1014 },
         { x: 737, y: 1033 },
         { x: 749, y: 1025 },

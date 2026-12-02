@@ -1,12 +1,13 @@
 import { Component } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
-import { of } from 'rxjs';
+import { BehaviorSubject, of } from 'rxjs';
 import {
     ApiClient,
     AreaDto,
     AvailablePathDto,
     GetCharacterDetailsQueryResult,
+    GetTravelDetailsQueryResult,
 } from '../../../core/api/api-client';
 import {
     AUTH_SESSION_STARTED_AT_KEY,
@@ -56,11 +57,41 @@ describe('MainLayout', () => {
         }),
     );
     const beginTravel = vi.fn(() => of({ id: 501 }));
+    const getTravelDetails = vi.fn(() =>
+        of(
+            GetTravelDetailsQueryResult.fromJS({
+                character: {
+                    id: 1,
+                    name: 'Krzaq',
+                    location: { type: 'Area', id: 12, name: 'Faramh' },
+                },
+                paths: [
+                    { id: 411, name: 'Faramh -> Faramh Canals', travelTime: '00:12:03.6000000' },
+                    {
+                        id: 511,
+                        name: 'Faramh Canals -> Faramh Grassland',
+                        travelTime: '00:12:03.6000000',
+                    },
+                ],
+                startTimestamp: '2026-12-02T10:00:00Z',
+                totalTravelTime: '00:24:07.2000000',
+            }),
+        ),
+    );
+    let characterDetailsSubject: BehaviorSubject<GetCharacterDetailsQueryResult>;
 
     beforeEach(async () => {
         getAreaAvailablePaths.mockClear();
         estimateTravel.mockClear();
         beginTravel.mockClear();
+        getTravelDetails.mockClear();
+        characterDetailsSubject = new BehaviorSubject(
+            GetCharacterDetailsQueryResult.fromJS({
+                id: 1,
+                name: 'Krzaq',
+                location: { type: 'Area', id: 12, name: 'Faramh' },
+            }),
+        );
         localStorage.removeItem(PALETTE_STORAGE_KEY);
         localStorage.removeItem('krzaq-rpg:language');
         localStorage.removeItem(AUTH_SESSION_STARTED_AT_KEY);
@@ -78,17 +109,11 @@ describe('MainLayout', () => {
                     provide: ApiClient,
                     useValue: {
                         getAreas: () => of({ areas }),
-                        getCharacterDetails: () =>
-                            of(
-                                GetCharacterDetailsQueryResult.fromJS({
-                                    id: 1,
-                                    name: 'Krzaq',
-                                    location: { type: 'Area', id: 12, name: 'Faramh' },
-                                }),
-                            ),
+                        getCharacterDetails: () => characterDetailsSubject,
                         getAreaAvailablePaths,
                         estimateTravel,
                         beginTravel,
+                        getTravelDetails,
                     },
                 },
             ],
@@ -247,50 +272,87 @@ describe('MainLayout', () => {
             rightPanel.querySelector('.main-layout__begin-travel-time').textContent.trim(),
         ).toBe('24m 07s');
         beginTravelButton.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+        await fixture.whenStable();
         fixture.detectChanges();
         expect(beginTravel).toHaveBeenCalledWith(
             expect.objectContaining({ characterId: 1, pathIds: [411, 511] }),
         );
-        expect(beginTravelButton.disabled).toBe(true);
-        expect(beginTravelButton.textContent).toContain('Podróż rozpoczęta');
-
-        rightPanel
-            .querySelectorAll('.main-layout__remove-path')[1]
-            .dispatchEvent(new MouseEvent('click', { bubbles: true }));
+        expect(getTravelDetails).toHaveBeenCalledWith(501);
         fixture.detectChanges();
+        expect(rightPanel.querySelector('#current-area-heading')).toBeNull();
+        expect(rightPanel.querySelector('#available-areas-heading')).toBeNull();
+        expect(rightPanel.querySelector('.main-layout__begin-travel')).toBeNull();
+        expect(
+            Array.from(rightPanel.querySelectorAll('.main-layout__route-stop > span:nth-child(2)'), (area: Element) =>
+                area.textContent?.trim(),
+            ),
+        ).toEqual(['Faramh', 'Faramh Canals', 'Faramh Grassland']);
         expect(
             Array.from(
-                rightPanel.querySelectorAll('.main-layout__selected-name'),
-                (name: Element) => name.textContent?.trim(),
+                rightPanel.querySelectorAll('.main-layout__route-stop'),
+                (stop: Element) =>
+                    (stop.querySelector('.main-layout__route-dot') as HTMLElement).style
+                        .backgroundColor,
             ),
-        ).toEqual(['Faramh Canals']);
-        expect(getAreaAvailablePaths).toHaveBeenLastCalledWith(13);
-
-        destinations = rightPanel.querySelectorAll('.main-layout__travel-button');
+        ).toEqual(['rgb(67, 160, 71)', 'rgb(245, 245, 245)', 'rgb(229, 72, 77)']);
         expect(
             Array.from(
-                destinations,
-                (button: Element) =>
-                    button.querySelector('.main-layout__travel-name')?.textContent?.trim(),
+                rightPanel.querySelectorAll('.main-layout__route-stop .main-layout__travel-time'),
+                (time: Element) => time.textContent.trim(),
             ),
-        ).toEqual(['Faramh Grassland']);
-        destinations[0].dispatchEvent(new MouseEvent('click', { bubbles: true }));
+        ).toEqual(['+ 12m 03s', '+ 12m 03s']);
+        expect(rightPanel.querySelector('.main-layout__travel-start time').textContent.trim()).toContain(
+            '2026',
+        );
+    });
+
+    it('loads the active travel route when character details report a travel id', async () => {
+        await TestBed.inject(Router).navigateByUrl('/world-map');
+        fixture.detectChanges();
+        getTravelDetails.mockReturnValue(
+            of(
+                GetTravelDetailsQueryResult.fromJS({
+                    character: {
+                        id: 1,
+                        name: 'Krzaq',
+                        location: { type: 'Area', id: 12, name: 'Faramh' },
+                    },
+                    paths: [
+                        {
+                            id: 411,
+                            name: 'Faramh -> Faramh Canals',
+                            travelTime: '00:12:03.6000000',
+                        },
+                    ],
+                    startTimestamp: '2026-12-02T10:00:00Z',
+                    totalTravelTime: '00:12:03.6000000',
+                }),
+            ),
+        );
+        characterDetailsSubject.next(
+            GetCharacterDetailsQueryResult.fromJS({
+                id: 1,
+                name: 'Krzaq',
+                currentTravelId: 501,
+                location: { type: 'Area', id: 12, name: 'Faramh' },
+            }),
+        );
+        await fixture.whenStable();
         fixture.detectChanges();
 
-        rightPanel
-            .querySelector('.main-layout__remove-path')
-            .dispatchEvent(new MouseEvent('click', { bubbles: true }));
-        fixture.detectChanges();
-
-        expect(rightPanel.querySelectorAll('.main-layout__selected-name')).toHaveLength(0);
-        expect(getAreaAvailablePaths).toHaveBeenLastCalledWith(12);
+        const rightPanel = fixture.nativeElement.querySelector('.main-layout__side--right');
+        expect(getTravelDetails).toHaveBeenCalledWith(501);
+        expect(rightPanel.querySelector('#current-area-heading')).toBeNull();
+        expect(rightPanel.querySelector('#available-areas-heading')).toBeNull();
+        expect(rightPanel.querySelectorAll('.main-layout__route-stop')).toHaveLength(2);
         expect(
-            Array.from(
-                rightPanel.querySelectorAll('.main-layout__travel-button'),
-                (button: Element) =>
-                    button.querySelector('.main-layout__travel-name')?.textContent?.trim(),
-            ),
-        ).toEqual(['Faramh Canals', 'Faramh Grassland']);
+            (rightPanel.querySelector('.main-layout__route-dot') as HTMLElement).style
+                .backgroundColor,
+        ).toBe('rgb(67, 160, 71)');
+        expect(
+            (rightPanel.querySelectorAll('.main-layout__route-dot')[1] as HTMLElement).style
+                .backgroundColor,
+        ).toBe('rgb(229, 72, 77)');
     });
 
     it('should keep navigation controls in the header and left side panel', () => {

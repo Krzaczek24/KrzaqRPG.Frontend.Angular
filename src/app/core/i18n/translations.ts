@@ -20,6 +20,15 @@ export interface Translations {
     travelPanel: string;
     currentArea: string;
     currentAreaUnavailable: string;
+    travelRoute: string;
+    travelStartedAt: string;
+    currentTravelArea: string;
+    travelDestinationArea: string;
+    visitedTravelArea: string;
+    upcomingTravelArea: string;
+    travelRouteLoading: string;
+    travelRouteUnavailable: string;
+    travelDetailsUnavailable: string;
     selectedPaths: string;
     noSelectedPaths: string;
     removeSelectedPath: string;

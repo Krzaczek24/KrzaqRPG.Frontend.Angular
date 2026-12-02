@@ -104,6 +104,17 @@
     min-width: 0;
 }
 
+.main-layout__route-timeline {
+    padding-left: 12px;
+    border-left: 2px solid var(--color-border);
+}
+
+.main-layout__route-dot {
+    height: 10px;
+    flex: 0 0 10px;
+    border-radius: 50%;
+}
+
 .main-layout__selected {
     display: flex;
     flex: 1 1 auto;

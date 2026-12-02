@@ -1,5 +1,6 @@
 import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { forkJoin } from 'rxjs';
 import { formatDuration } from '../../../core/auth-session';
 import {
     ApiClient,
@@ -7,7 +8,14 @@ import {
     AvailablePathDto,
     BeginTravelCommand,
     GetCharacterDetailsQueryResult,
+    GetTravelDetailsQueryResult,
 } from '../../../core/api/api-client';
+
+export interface TravelRouteStop {
+    area: AreaDto;
+    status: 'current' | 'destination' | 'visited' | 'upcoming';
+    travelTime: string | null | undefined;
+}
 
 @Injectable({ providedIn: 'root' })
 export class WorldMapDataService {
@@ -15,11 +23,20 @@ export class WorldMapDataService {
     private readonly destroyRef = inject(DestroyRef);
     private loadStarted = false;
     private pathsRequestId = 0;
+    private travelRouteRequestId = 0;
+    private areasLoaded = false;
     private readonly travelTimeEstimates = new Map<number, number | null>();
     private selectedPathDurations: (number | null | undefined)[] = [];
 
     public readonly areas = signal<AreaDto[]>([]);
     public readonly character = signal<GetCharacterDetailsQueryResult | null>(null);
+    public readonly currentTravelId = signal<number | null>(null);
+    public readonly travelDetails = signal<GetTravelDetailsQueryResult | null>(null);
+    public readonly travelRoute = signal<TravelRouteStop[]>([]);
+    public readonly isLoadingTravel = signal(false);
+    public readonly isLoadingTravelRoute = signal(false);
+    public readonly travelRouteUnavailable = signal(false);
+    public readonly isTraveling = computed(() => this.currentTravelId() !== null);
     public readonly availablePaths = signal<AvailablePathDto[]>([]);
     public readonly selectedPaths = signal<AreaDto[]>([]);
     public readonly selectedPathIds = signal<number[]>([]);
@@ -67,7 +84,14 @@ export class WorldMapDataService {
             .getAreas()
             .pipe(takeUntilDestroyed(this.destroyRef))
             .subscribe({
-                next: ({ areas }) => this.areas.set(areas),
+                next: ({ areas }) => {
+                    this.areas.set(areas);
+                    this.areasLoaded = true;
+                    const travel = this.travelDetails();
+                    if (travel && this.travelRoute().length === 0) {
+                        this.loadTravelRouteFromApi(travel);
+                    }
+                },
                 error: (error: unknown) => console.error('Failed to load map areas.', error),
             });
 
@@ -77,6 +101,23 @@ export class WorldMapDataService {
             .subscribe({
                 next: (character) => {
                     this.character.set(character);
+                    if (
+                        character.currentTravelId !== undefined &&
+                        character.currentTravelId !== null
+                    ) {
+                        this.currentTravelId.set(character.currentTravelId);
+                        this.pathsRequestId++;
+                        this.estimatesRequestId++;
+                        this.availablePaths.set([]);
+                        this.selectedPaths.set([]);
+                        this.selectedPathIds.set([]);
+                        this.selectedPathTravelTimes.set([]);
+                        this.selectedPathDurations = [];
+                        this.selectedRouteTravelTime.set(undefined);
+                        this.loadTravelDetails(character.currentTravelId);
+                        return;
+                    }
+
                     const location = character.location;
                     if (location?.type !== 'Area') {
                         this.availablePaths.set([]);
@@ -95,6 +136,10 @@ export class WorldMapDataService {
     }
 
     public selectArea(area: Pick<AreaDto, 'id' | 'name'>): void {
+        if (this.isTraveling() || this.isBeginningTravel()) {
+            return;
+        }
+
         const selectedAreas = this.selectedPaths();
         if (selectedAreas.at(-1)?.id === area.id) {
             this.removeSelectedPath(selectedAreas.length - 1);
@@ -133,6 +178,8 @@ export class WorldMapDataService {
 
     public canSelectArea(areaId: number): boolean {
         return (
+            !this.isTraveling() &&
+            !this.isBeginningTravel() &&
             areaId !== this.routeCurrentAreaId() &&
             areaId !== this.routePreviousAreaId() &&
             this.availableDestinations().some((path) => path.targetArea.id === areaId)
@@ -191,9 +238,14 @@ export class WorldMapDataService {
     public beginTravel(): void {
         const characterId = this.character()?.id;
         const pathIds = this.selectedPathIds();
+        const routeAreaIds = [
+            this.currentArea()?.id,
+            ...this.selectedPaths().map(({ id }) => id),
+        ].filter((areaId): areaId is number => areaId !== undefined);
         if (
             characterId === undefined ||
             pathIds.length === 0 ||
+            this.isTraveling() ||
             this.isBeginningTravel() ||
             this.travelStarted()
         ) {
@@ -205,18 +257,201 @@ export class WorldMapDataService {
             .beginTravel(new BeginTravelCommand({ characterId, pathIds }))
             .pipe(takeUntilDestroyed(this.destroyRef))
             .subscribe({
-                next: () => {
+                next: ({ id: travelId }) => {
                     this.isBeginningTravel.set(false);
-                    if (pathIds.length === this.selectedPathIds().length &&
-                        pathIds.every((pathId, index) => pathId === this.selectedPathIds()[index])) {
-                        this.travelStarted.set(true);
-                    }
+                    this.travelStarted.set(true);
+                    this.currentTravelId.set(travelId);
+                    this.selectedPaths.set([]);
+                    this.selectedPathIds.set([]);
+                    this.selectedPathTravelTimes.set([]);
+                    this.selectedPathDurations = [];
+                    this.selectedRouteTravelTime.set(undefined);
+                    this.pathsRequestId++;
+                    this.estimatesRequestId++;
+                    this.availablePaths.set([]);
+                    this.travelTimes.set({});
+                    this.loadTravelDetails(travelId, routeAreaIds);
                 },
                 error: (error: unknown) => {
                     console.error('Failed to begin travel.', error);
                     this.isBeginningTravel.set(false);
                 },
             });
+    }
+
+    private loadTravelDetails(travelId: number, routeAreaIds?: number[]): void {
+        this.isLoadingTravel.set(true);
+        this.isLoadingTravelRoute.set(false);
+        this.travelRouteUnavailable.set(false);
+        this.travelDetails.set(null);
+        this.travelRoute.set([]);
+        const requestId = ++this.travelRouteRequestId;
+
+        this.apiClient
+            .getTravelDetails(travelId)
+            .pipe(takeUntilDestroyed(this.destroyRef))
+            .subscribe({
+                next: (travel) => {
+                    if (requestId !== this.travelRouteRequestId) {
+                        return;
+                    }
+                    this.travelDetails.set(travel);
+                    this.isLoadingTravel.set(false);
+                    if (routeAreaIds) {
+                        this.setTravelRoute(travel, routeAreaIds);
+                    } else if (this.areasLoaded) {
+                        this.loadTravelRouteFromApi(travel);
+                    }
+                },
+                error: (error: unknown) => {
+                    if (requestId !== this.travelRouteRequestId) {
+                        return;
+                    }
+                    console.error(`Failed to load travel details for travel ${travelId}.`, error);
+                    this.isLoadingTravel.set(false);
+                },
+            });
+    }
+
+    private setTravelRoute(travel: GetTravelDetailsQueryResult, areaIds: number[]): void {
+        const route = areaIds.flatMap((areaId, index) => {
+            const area = this.areas().find(({ id }) => id === areaId);
+            if (!area) {
+                return [];
+            }
+            const path = index > 0 ? travel.paths[index - 1] : undefined;
+            return [{
+                area,
+                travelTime: path ? this.formatTravelPathTime(path.travelTime) : undefined,
+            }];
+        });
+        this.setTravelRouteStatuses(route, travel);
+    }
+
+    private loadTravelRouteFromApi(travel: GetTravelDetailsQueryResult): void {
+        if (!this.areasLoaded || travel.paths.length === 0) {
+            return;
+        }
+
+        const requestId = ++this.travelRouteRequestId;
+        this.isLoadingTravelRoute.set(true);
+        this.travelRouteUnavailable.set(false);
+        forkJoin(
+            this.areas().map((area) => this.apiClient.getAreaAvailablePaths(area.id)),
+        )
+            .pipe(takeUntilDestroyed(this.destroyRef))
+            .subscribe({
+                next: (results) => {
+                    if (requestId !== this.travelRouteRequestId) {
+                        return;
+                    }
+                    const edges = results.flatMap(({ availablePaths }, index) =>
+                        availablePaths.map((path) => ({
+                            pathId: path.id,
+                            sourceAreaId: this.areas()[index].id,
+                            targetAreaId: path.targetArea.id,
+                        })),
+                    );
+                    const areaIds = this.resolveTravelAreaIds(travel, edges);
+                    if (areaIds.length === 0) {
+                        this.travelRouteUnavailable.set(true);
+                    } else {
+                        this.setTravelRoute(travel, areaIds);
+                    }
+                    this.isLoadingTravelRoute.set(false);
+                },
+                error: (error: unknown) => {
+                    if (requestId !== this.travelRouteRequestId) {
+                        return;
+                    }
+                    console.error('Failed to resolve areas in the active travel route.', error);
+                    this.isLoadingTravelRoute.set(false);
+                    this.travelRouteUnavailable.set(true);
+                },
+            });
+    }
+
+    private resolveTravelAreaIds(
+        travel: GetTravelDetailsQueryResult,
+        edges: { pathId: number; sourceAreaId: number; targetAreaId: number }[],
+    ): number[] {
+        const firstPathEdges = edges.filter(
+            ({ pathId }) => pathId === travel.paths[0]?.id,
+        );
+        if (firstPathEdges.length === 0) {
+            return [];
+        }
+
+        let routes = firstPathEdges.map(({ sourceAreaId, targetAreaId }) => [
+            sourceAreaId,
+            targetAreaId,
+        ]);
+        for (const path of travel.paths.slice(1)) {
+            const pathEdges = edges.filter(({ pathId }) => pathId === path.id);
+            if (pathEdges.length === 0) {
+                return [];
+            }
+            routes = routes.flatMap((route) =>
+                pathEdges
+                    .filter(({ sourceAreaId }) => sourceAreaId === route.at(-1))
+                    .map(({ targetAreaId }) => [...route, targetAreaId]),
+            );
+            if (routes.length === 0) {
+                return [];
+            }
+        }
+        if (routes.length === 0) {
+            return [];
+        }
+
+        const location = travel.character.location;
+        const matchingRoutes =
+            location?.type === 'Area'
+                ? routes
+                      .filter((route) => route.includes(location.id))
+                      .sort(
+                          (first, second) =>
+                              second.lastIndexOf(location.id) - first.lastIndexOf(location.id),
+                      )
+                : routes;
+        const route = matchingRoutes[0] ?? routes[0];
+        return route;
+    }
+
+    private setTravelRouteStatuses(
+        route: { area: AreaDto; travelTime: string | null | undefined }[],
+        travel: GetTravelDetailsQueryResult,
+    ): void {
+        const location = travel.character.location;
+        let currentAreaIndex = 0;
+        if (location?.type === 'Area') {
+            const matchingIndexes = route.flatMap(({ area }, index) =>
+                area.id === location.id ? [index] : [],
+            );
+            currentAreaIndex = matchingIndexes.at(-1) ?? 0;
+        } else if (location?.type === 'Path') {
+            const pathIndex = travel.paths.findIndex(({ id }) => id === location.id);
+            currentAreaIndex = pathIndex < 0 ? 0 : pathIndex;
+        }
+
+        this.travelRoute.set(
+            route.map((stop, index) => ({
+                ...stop,
+                status:
+                    index === route.length - 1
+                        ? 'destination'
+                        : index === currentAreaIndex
+                          ? 'current'
+                          : index < currentAreaIndex
+                            ? 'visited'
+                            : 'upcoming',
+            })),
+        );
+    }
+
+    private formatTravelPathTime(value: string): string | null {
+        const milliseconds = this.parseTravelTime(value);
+        return milliseconds === null ? null : this.formatTravelTime(milliseconds);
     }
 
     private loadTravelEstimates(paths: AvailablePathDto[]): void {
