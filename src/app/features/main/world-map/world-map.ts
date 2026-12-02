@@ -220,7 +220,6 @@ export class WorldMap {
             case 'TOWN':
             case 'TAVERN':
             case 'VILLAGE':
-                return 'world-map__area--large';
             case 'ENCAMPMENT':
             case 'RUINS':
             case 'MINES':

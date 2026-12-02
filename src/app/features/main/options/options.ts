@@ -1,5 +1,11 @@
 import { Component, HostListener, inject } from '@angular/core';
-import { DateTimeFormatService } from '../../../core/date-time-format';
+import {
+    DATE_FORMATS,
+    DateFormat,
+    DateTimeFormatService,
+    TIME_FORMATS,
+    TimeFormat,
+} from '../../../core/date-time-format';
 import { I18nService } from '../../../core/i18n/i18n.service';
 import { isLanguage } from '../../../core/i18n/translations';
 import { PALETTES, Palette, ThemeService } from '../../../core/theme';
@@ -19,7 +25,33 @@ export class Options {
         { code: 'uk', label: 'Українська' },
         { code: 'en', label: 'English' },
     ] as const;
-    public openDropdown: 'theme' | 'language' | null = null;
+    public openDropdown: 'theme' | 'language' | 'timeFormat' | 'dateFormat' | null = null;
+
+    public get timeFormatOptions() {
+        return TIME_FORMATS.map((value) => ({
+            value,
+            label:
+                value === '12-hour'
+                    ? this.i18n.text.timeFormat12Hour
+                    : this.i18n.text.timeFormat24Hour,
+        }));
+    }
+
+    public readonly dateFormatOptions = DATE_FORMATS;
+
+    public get selectedTimeFormatLabel(): string {
+        return this.dateTimeFormats.timeFormat() === '12-hour'
+            ? this.i18n.text.timeFormat12Hour
+            : this.i18n.text.timeFormat24Hour;
+    }
+
+    public get selectedDateFormatLabel(): string {
+        return this.dateFormatOptionLabel(this.dateTimeFormats.dateFormat());
+    }
+
+    public dateFormatOptionLabel(format: DateFormat): string {
+        return format.replace('yyyy', this.i18n.text.dateFormatYearToken);
+    }
 
     public get currentLanguage() {
         return (
@@ -47,7 +79,7 @@ export class Options {
         );
     }
 
-    public toggleDropdown(dropdown: 'theme' | 'language'): void {
+    public toggleDropdown(dropdown: 'theme' | 'language' | 'timeFormat' | 'dateFormat'): void {
         this.openDropdown = this.openDropdown === dropdown ? null : dropdown;
     }
 
@@ -57,16 +89,14 @@ export class Options {
         }
     }
 
-    public selectTimeFormat(event: Event): void {
-        if (event.target instanceof HTMLSelectElement) {
-            this.dateTimeFormats.setTimeFormat(event.target.value);
-        }
+    public selectTimeFormat(format: TimeFormat): void {
+        this.dateTimeFormats.setTimeFormat(format);
+        this.openDropdown = null;
     }
 
-    public selectDateFormat(event: Event): void {
-        if (event.target instanceof HTMLSelectElement) {
-            this.dateTimeFormats.setDateFormat(event.target.value);
-        }
+    public selectDateFormat(format: DateFormat): void {
+        this.dateTimeFormats.setDateFormat(format);
+        this.openDropdown = null;
     }
 
     @HostListener('document:click')

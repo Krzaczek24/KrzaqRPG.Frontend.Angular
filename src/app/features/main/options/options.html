@@ -16,7 +16,7 @@
             <span class="appearance-control__label">{{ i18n.text.paletteLabel }}</span>
             <div class="appearance-dropdown theme-dropdown">
                 <button
-                    class="appearance-dropdown__trigger"
+                    class="game-button appearance-dropdown__trigger"
                     type="button"
                     aria-controls="theme-options"
                     [attr.aria-expanded]="openDropdown === 'theme'"
@@ -82,7 +82,7 @@
             <span class="appearance-control__label">{{ i18n.text.languageLabel }}</span>
             <div class="appearance-dropdown">
                 <button
-                    class="appearance-dropdown__trigger"
+                    class="game-button appearance-dropdown__trigger"
                     type="button"
                     aria-controls="language-options"
                     [attr.aria-expanded]="openDropdown === 'language'"
@@ -126,34 +126,103 @@
         </div>
 
         <div class="appearance-control format-picker">
-            <label class="appearance-control__label" for="time-format">
-                {{ i18n.text.timeFormatLabel }}
-            </label>
-            <select
-                class="format-picker__select"
-                id="time-format"
-                [value]="dateTimeFormats.timeFormat()"
-                (change)="selectTimeFormat($event)"
-            >
-                <option value="12-hour">{{ i18n.text.timeFormat12Hour }}</option>
-                <option value="24-hour">{{ i18n.text.timeFormat24Hour }}</option>
-            </select>
+            <span class="appearance-control__label">{{ i18n.text.timeFormatLabel }}</span>
+            <div class="appearance-dropdown format-picker__dropdown time-format-dropdown">
+                <button
+                    class="game-button appearance-dropdown__trigger"
+                    type="button"
+                    aria-controls="time-format-options"
+                    [attr.aria-expanded]="openDropdown === 'timeFormat'"
+                    [attr.aria-label]="i18n.text.timeFormatLabel + ': ' + selectedTimeFormatLabel"
+                    (click)="toggleDropdown('timeFormat'); $event.stopPropagation()"
+                >
+                    <span>{{ selectedTimeFormatLabel }}</span>
+                    <span
+                        class="appearance-dropdown__chevron"
+                        [class.appearance-dropdown__chevron--open]="
+                            openDropdown === 'timeFormat'
+                        "
+                        aria-hidden="true"
+                    ></span>
+                </button>
+                @if (openDropdown === 'timeFormat') {
+                    <div
+                        class="appearance-dropdown__menu"
+                        id="time-format-options"
+                        role="listbox"
+                        [attr.aria-label]="i18n.text.timeFormatLabel"
+                        (click)="$event.stopPropagation()"
+                    >
+                        @for (option of timeFormatOptions; track option.value) {
+                            <button
+                                class="appearance-dropdown__option"
+                                type="button"
+                                role="option"
+                                [attr.aria-selected]="
+                                    dateTimeFormats.timeFormat() === option.value
+                                "
+                                (click)="selectTimeFormat(option.value)"
+                            >
+                                <span>{{ option.label }}</span>
+                                @if (dateTimeFormats.timeFormat() === option.value) {
+                                    <span class="appearance-dropdown__check" aria-hidden="true"
+                                        >✓</span
+                                    >
+                                }
+                            </button>
+                        }
+                    </div>
+                }
+            </div>
         </div>
 
         <div class="appearance-control format-picker">
-            <label class="appearance-control__label" for="date-format">
-                {{ i18n.text.dateFormatLabel }}
-            </label>
-            <select
-                class="format-picker__select"
-                id="date-format"
-                [value]="dateTimeFormats.dateFormat()"
-                (change)="selectDateFormat($event)"
-            >
-                <option value="dd/mm/yyyy">dd/mm/yyyy</option>
-                <option value="mmm dd, yyyy">mmm dd, yyyy</option>
-                <option value="dd mmm yyyy">dd mmm yyyy</option>
-            </select>
+            <span class="appearance-control__label">{{ i18n.text.dateFormatLabel }}</span>
+            <div class="appearance-dropdown format-picker__dropdown date-format-dropdown">
+                <button
+                    class="game-button appearance-dropdown__trigger"
+                    type="button"
+                    aria-controls="date-format-options"
+                    [attr.aria-expanded]="openDropdown === 'dateFormat'"
+                    [attr.aria-label]="i18n.text.dateFormatLabel + ': ' + selectedDateFormatLabel"
+                    (click)="toggleDropdown('dateFormat'); $event.stopPropagation()"
+                >
+                    <span>{{ selectedDateFormatLabel }}</span>
+                    <span
+                        class="appearance-dropdown__chevron"
+                        [class.appearance-dropdown__chevron--open]="
+                            openDropdown === 'dateFormat'
+                        "
+                        aria-hidden="true"
+                    ></span>
+                </button>
+                @if (openDropdown === 'dateFormat') {
+                    <div
+                        class="appearance-dropdown__menu"
+                        id="date-format-options"
+                        role="listbox"
+                        [attr.aria-label]="i18n.text.dateFormatLabel"
+                        (click)="$event.stopPropagation()"
+                    >
+                        @for (format of dateFormatOptions; track format) {
+                            <button
+                                class="appearance-dropdown__option"
+                                type="button"
+                                role="option"
+                                [attr.aria-selected]="dateTimeFormats.dateFormat() === format"
+                                (click)="selectDateFormat(format)"
+                            >
+                                <span>{{ dateFormatOptionLabel(format) }}</span>
+                                @if (dateTimeFormats.dateFormat() === format) {
+                                    <span class="appearance-dropdown__check" aria-hidden="true"
+                                        >✓</span
+                                    >
+                                }
+                            </button>
+                        }
+                    </div>
+                }
+            </div>
         </div>
     </section>
 </section>

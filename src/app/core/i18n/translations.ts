@@ -43,6 +43,7 @@ export interface Translations {
     removeSelectedPath: string;
     availableTravelAreas: string;
     noAvailableTravelAreas: string;
+    totalTravelTime: string;
     travelTimeLoading: string;
     travelTimeUnavailable: string;
     beginTravel: string;
@@ -59,6 +60,7 @@ export interface Translations {
     paletteLabel: string;
     timeFormatLabel: string;
     dateFormatLabel: string;
+    dateFormatYearToken: string;
     timeFormat12Hour: string;
     timeFormat24Hour: string;
     paletteArcane: string;

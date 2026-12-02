@@ -10,7 +10,7 @@
             <span aria-hidden="true">Y:</span>
             <output>{{ cursorCoordinates()?.y ?? '--' }}</output>
             <button
-                class="world-map__button world-map__coordinates-copy"
+                class="game-button world-map__button world-map__coordinates-copy"
                 type="button"
                 [attr.aria-label]="i18n.text.copyRecentMapCoordinates"
                 [attr.data-tooltip]="i18n.text.copyRecentMapCoordinates"
@@ -30,7 +30,7 @@
         <h1 class="world-map-page__heading">{{ i18n.text.worldMap }}</h1>
         <div class="world-map__controls" [attr.aria-label]="i18n.text.mapControls">
             <button
-                class="world-map__button"
+                class="game-button world-map__button"
                 type="button"
                 [attr.aria-label]="i18n.text.zoomOut"
                 [attr.data-tooltip]="i18n.text.zoomOut"
@@ -42,7 +42,7 @@
                 </svg>
             </button>
             <button
-                class="world-map__button"
+                class="game-button world-map__button"
                 type="button"
                 [attr.aria-label]="i18n.text.zoomIn"
                 [attr.data-tooltip]="i18n.text.zoomIn"
@@ -54,7 +54,7 @@
                 </svg>
             </button>
             <button
-                class="world-map__button world-map__button--reset"
+                class="game-button world-map__button world-map__button--reset"
                 type="button"
                 [attr.aria-label]="i18n.text.resetMapView"
                 [attr.data-tooltip]="i18n.text.resetMapView"

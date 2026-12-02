@@ -1,7 +1,7 @@
 <div class="main-layout" [attr.data-palette]="theme.selectedPalette()">
     <header class="main-layout__top">
         <a
-            class="main-layout__control main-layout__nav-link"
+            class="game-button main-layout__control main-layout__nav-link"
             routerLink="/world-map"
             routerLinkActive="main-layout__nav-link--active"
             [routerLinkActiveOptions]="{ exact: true }"
@@ -9,7 +9,7 @@
             >{{ i18n.text.worldMap }}</a
         >
         <a
-            class="main-layout__control main-layout__nav-link"
+            class="game-button main-layout__control main-layout__nav-link"
             routerLink="/inventory"
             routerLinkActive="main-layout__nav-link--active"
             [routerLinkActiveOptions]="{ exact: true }"
@@ -17,7 +17,7 @@
             >{{ i18n.text.inventory }}</a
         >
         <a
-            class="main-layout__control main-layout__nav-link"
+            class="game-button main-layout__control main-layout__nav-link"
             routerLink="/options"
             routerLinkActive="main-layout__nav-link--active"
             [routerLinkActiveOptions]="{ exact: true }"
@@ -29,7 +29,7 @@
 
     <aside class="main-layout__side" aria-label="Lewy panel">
         <a
-            class="main-layout__control main-layout__nav-link"
+            class="game-button main-layout__control main-layout__nav-link"
             routerLink="/world-map"
             routerLinkActive="main-layout__nav-link--active"
             [routerLinkActiveOptions]="{ exact: true }"
@@ -37,7 +37,7 @@
             >{{ i18n.text.worldMap }}</a
         >
         <a
-            class="main-layout__control main-layout__nav-link"
+            class="game-button main-layout__control main-layout__nav-link"
             routerLink="/inventory"
             routerLinkActive="main-layout__nav-link--active"
             [routerLinkActiveOptions]="{ exact: true }"
@@ -45,7 +45,7 @@
             >{{ i18n.text.inventory }}</a
         >
         <a
-            class="main-layout__control main-layout__nav-link"
+            class="game-button main-layout__control main-layout__nav-link"
             routerLink="/options"
             routerLinkActive="main-layout__nav-link--active"
             [routerLinkActiveOptions]="{ exact: true }"
@@ -129,7 +129,7 @@
                             </p>
                         }
                         <button
-                            class="main-layout__begin-travel main-layout__cancel-travel-trigger"
+                            class="game-button main-layout__begin-travel main-layout__cancel-travel-trigger"
                             type="button"
                             [disabled]="worldMapData.isCancellingTravel()"
                             (click)="cancelTravelConfirmation.showModal()"
@@ -146,22 +146,19 @@
                             aria-labelledby="cancel-travel-title"
                             aria-describedby="cancel-travel-description"
                         >
-                            <h2 id="cancel-travel-title">
-                                {{ i18n.text.cancelTravelConfirmationTitle }}
-                            </h2>
-                            <p id="cancel-travel-description">
-                                {{ i18n.text.cancelTravelConfirmationMessage }}
-                            </p>
-                            <div class="main-layout__cancel-dialog-actions">
+                            <header class="main-layout__cancel-dialog-header">
+                                <h2 id="cancel-travel-title">
+                                    {{ i18n.text.cancelTravelConfirmationTitle }}
+                                </h2>
+                            </header>
+                            <div class="main-layout__cancel-dialog-message">
+                                <p id="cancel-travel-description">
+                                    {{ i18n.text.cancelTravelConfirmationMessage }}
+                                </p>
+                            </div>
+                            <footer class="main-layout__cancel-dialog-actions">
                                 <button
-                                    class="main-layout__control main-layout__cancel-travel-dismiss"
-                                    type="button"
-                                    (click)="cancelTravelConfirmation.close()"
-                                >
-                                    {{ i18n.text.continueTravel }}
-                                </button>
-                                <button
-                                    class="main-layout__control main-layout__cancel-travel-confirm"
+                                    class="game-button main-layout__control main-layout__cancel-travel-confirm"
                                     type="button"
                                     [disabled]="worldMapData.isCancellingTravel()"
                                     (click)="
@@ -171,7 +168,14 @@
                                 >
                                     {{ i18n.text.confirmCancelTravel }}
                                 </button>
-                            </div>
+                                <button
+                                    class="game-button main-layout__control main-layout__cancel-travel-dismiss"
+                                    type="button"
+                                    (click)="cancelTravelConfirmation.close()"
+                                >
+                                    {{ i18n.text.continueTravel }}
+                                </button>
+                            </footer>
                         </dialog>
                     } @else if (worldMapData.isLoadingTravel()) {
                         <p class="main-layout__empty">{{ i18n.text.travelRouteLoading }}</p>
@@ -244,7 +248,7 @@
                             @for (path of worldMapData.availableDestinations(); track path.id) {
                                 <li>
                                     <button
-                                        class="main-layout__travel-button"
+                                        class="game-button main-layout__travel-button"
                                         type="button"
                                         (click)="onTravelDestinationClick(path)"
                                     >
@@ -271,38 +275,46 @@
                     }
                 </section>
 
-                <button
-                    class="main-layout__begin-travel"
-                    type="button"
-                    [disabled]="
-                        worldMapData.selectedPathIds().length === 0 ||
-                        worldMapData.isBeginningTravel() ||
-                        worldMapData.travelStarted()
-                    "
-                    (click)="worldMapData.beginTravel()"
-                >
-                    <span>
-                        @if (worldMapData.travelStarted()) {
-                            {{ i18n.text.travelStarted }}
-                        } @else if (worldMapData.isBeginningTravel()) {
-                            {{ i18n.text.beginningTravel }}
-                        } @else {
-                            {{ i18n.text.beginTravel }}
-                        }
-                    </span>
-                    @if (worldMapData.selectedPathIds().length > 0) {
+                <div class="main-layout__travel-action">
+                    @if (
+                        worldMapData.selectedPathIds().length > 0 &&
+                        worldMapData.selectedRouteTravelTime() !== undefined
+                    ) {
                         @let totalTime = worldMapData.selectedRouteTravelTime();
-                        @if (totalTime !== undefined) {
-                            <span class="main-layout__begin-travel-time">
+                        <div class="main-layout__travel-summary">
+                            <h2 class="main-layout__section-heading">
+                                {{ i18n.text.totalTravelTime }}
+                            </h2>
+                            <span class="main-layout__travel-summary-time">
                                 @if (totalTime === null) {
                                     {{ i18n.text.travelTimeUnavailable }}
                                 } @else {
                                     {{ totalTime }}
                                 }
                             </span>
-                        }
+                        </div>
                     }
-                </button>
+                    <button
+                        class="game-button main-layout__begin-travel"
+                        type="button"
+                        [disabled]="
+                            worldMapData.selectedPathIds().length === 0 ||
+                            worldMapData.isBeginningTravel() ||
+                            worldMapData.travelStarted()
+                        "
+                        (click)="worldMapData.beginTravel()"
+                    >
+                        <span>
+                            @if (worldMapData.travelStarted()) {
+                                {{ i18n.text.travelStarted }}
+                            } @else if (worldMapData.isBeginningTravel()) {
+                                {{ i18n.text.beginningTravel }}
+                            } @else {
+                                {{ i18n.text.beginTravel }}
+                            }
+                        </span>
+                    </button>
+                </div>
             }
         </aside>
     }

@@ -379,15 +379,15 @@ describe('WorldMap', () => {
         ).toBe('world-map__area--extra-large');
         expect(
             component.getAreaMarkerClass(AreaDto.fromJS({ id: 4, name: 'Town', type: 'TOWN' })),
-        ).toBe('world-map__area--large');
+        ).toBe('world-map__area--medium');
         expect(
             component.getAreaMarkerClass(AreaDto.fromJS({ id: 5, name: 'Tavern', type: 'TAVERN' })),
-        ).toBe('world-map__area--large');
+        ).toBe('world-map__area--medium');
         expect(
             component.getAreaMarkerClass(
                 AreaDto.fromJS({ id: 6, name: 'Village', type: 'VILLAGE' }),
             ),
-        ).toBe('world-map__area--large');
+        ).toBe('world-map__area--medium');
         expect(
             component.getAreaMarkerClass(
                 AreaDto.fromJS({ id: 7, name: 'Encampment', type: 'ENCAMPMENT' }),

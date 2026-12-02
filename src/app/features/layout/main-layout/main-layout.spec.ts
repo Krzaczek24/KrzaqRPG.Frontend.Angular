@@ -285,9 +285,13 @@ describe('MainLayout', () => {
             '.main-layout__begin-travel',
         ) as HTMLButtonElement;
         expect(beginTravelButton.textContent).toContain('Wyrusz w drogę');
-        expect(
-            rightPanel.querySelector('.main-layout__begin-travel-time').textContent.trim(),
-        ).toBe('24m 07s');
+        expect(rightPanel.querySelector('.main-layout__travel-summary').textContent).toContain(
+            'Łączny czas podróży',
+        );
+        expect(rightPanel.querySelector('.main-layout__travel-summary-time').textContent.trim()).toBe(
+            '24m 07s',
+        );
+        expect(beginTravelButton.querySelector('.main-layout__travel-summary-time')).toBeNull();
         const availablePathCallsBeforeBegin = getAreaAvailablePaths.mock.calls.length;
         beginTravelButton.dispatchEvent(new MouseEvent('click', { bubbles: true }));
         await fixture.whenStable();
@@ -433,6 +437,13 @@ describe('MainLayout', () => {
         const dialog = rightPanel.querySelector(
             '.main-layout__cancel-dialog',
         ) as HTMLDialogElement;
+        expect(dialog.querySelector('.main-layout__cancel-dialog-header h2')).toBeTruthy();
+        expect(dialog.querySelector('.main-layout__cancel-dialog-message p')).toBeTruthy();
+        expect(
+            Array.from(dialog.querySelectorAll('.main-layout__cancel-dialog-actions button')).map(
+                (button) => button.classList.contains('main-layout__cancel-travel-confirm'),
+            ),
+        ).toEqual([true, false]);
         const showModal = vi.fn(() => dialog.setAttribute('open', ''));
         const close = vi.fn(() => dialog.removeAttribute('open'));
         Object.defineProperty(dialog, 'showModal', { configurable: true, value: showModal });

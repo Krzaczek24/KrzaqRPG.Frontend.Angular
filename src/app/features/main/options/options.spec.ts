@@ -31,10 +31,10 @@ describe('Options', () => {
         expect(component).toBeTruthy();
     });
 
-    it('should render theme and language controls on the options page', () => {
+    it('should render theme, language, and format dropdowns on the options page', () => {
         expect(
             fixture.nativeElement.querySelectorAll('.appearance-dropdown__trigger'),
-        ).toHaveLength(2);
+        ).toHaveLength(4);
         expect(fixture.nativeElement.querySelectorAll('.palette-option')).toHaveLength(6);
     });
 
@@ -68,14 +68,55 @@ describe('Options', () => {
         ).toBe('Тема');
     });
 
-    it('should change and persist the time and date formats', () => {
-        const timeFormat = fixture.nativeElement.querySelector('#time-format');
-        timeFormat.value = '12-hour';
-        timeFormat.dispatchEvent(new Event('change', { bubbles: true }));
+    it('should localize the year token in date format choices when the language changes', () => {
+        const i18n = TestBed.inject(I18nService);
+        i18n.setLanguage('pl');
+        fixture.detectChanges();
 
-        const dateFormat = fixture.nativeElement.querySelector('#date-format');
-        dateFormat.value = 'mmm dd, yyyy';
-        dateFormat.dispatchEvent(new Event('change', { bubbles: true }));
+        const dateDropdown = fixture.nativeElement.querySelector(
+            '.date-format-dropdown',
+        ) as HTMLElement;
+        const selectedDateFormat = dateDropdown.querySelector(
+            '.appearance-dropdown__trigger span:first-child',
+        ) as HTMLSpanElement;
+        expect(selectedDateFormat.textContent.trim()).toBe('dd/mm/rrrr');
+
+        fixture.nativeElement
+            .querySelector('.language-picker .appearance-dropdown__trigger')
+            .click();
+        fixture.detectChanges();
+        fixture.nativeElement.querySelector('#language-options [role="option"]:nth-child(2)').click();
+        fixture.detectChanges();
+
+        expect(selectedDateFormat.textContent.trim()).toBe('dd/mm/рррр');
+        (
+            dateDropdown.querySelector(
+                '.appearance-dropdown__trigger',
+            ) as HTMLButtonElement
+        ).click();
+        fixture.detectChanges();
+        expect(
+            Array.from(dateDropdown.querySelectorAll('[role="option"]')).map((option) =>
+                (option.querySelector('span:first-child') as HTMLSpanElement).textContent.trim(),
+            ),
+        ).toEqual(['dd/mm/рррр', 'mmm dd, рррр', 'dd mmm рррр']);
+    });
+
+    it('should change and persist the time and date formats', () => {
+        const formatDropdowns = fixture.nativeElement.querySelectorAll(
+            '.format-picker__dropdown',
+        );
+        formatDropdowns[0].querySelector('.appearance-dropdown__trigger').click();
+        fixture.detectChanges();
+        fixture.nativeElement
+            .querySelector('#time-format-options [role="option"]:first-child')
+            .click();
+
+        formatDropdowns[1].querySelector('.appearance-dropdown__trigger').click();
+        fixture.detectChanges();
+        fixture.nativeElement
+            .querySelector('#date-format-options [role="option"]:nth-child(2)')
+            .click();
         fixture.detectChanges();
 
         const formats = TestBed.inject(DateTimeFormatService);

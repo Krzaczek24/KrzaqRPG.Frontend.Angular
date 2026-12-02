@@ -27,19 +27,18 @@
     bottom: auto;
 }
 
-.options-page .format-picker__select {
-    min-width: 154px;
-    min-height: 34px;
-    padding: 0 10px;
-    border: 1px solid var(--color-border);
-    border-radius: 8px;
-    color: var(--color-text);
-    background: var(--color-surface-raised);
-    font: inherit;
-    font-size: 0.785714rem;
+.options-page .language-picker .appearance-dropdown,
+.options-page .format-picker__dropdown {
+    width: 154px;
 }
 
-.options-page .format-picker__select:focus-visible {
-    outline: 2px solid var(--color-accent);
-    outline-offset: 2px;
+.options-page .language-picker .appearance-dropdown__trigger,
+.options-page .format-picker__dropdown .appearance-dropdown__trigger {
+    width: 100%;
+}
+
+.options-page .language-picker .appearance-dropdown__menu,
+.options-page .format-picker__dropdown .appearance-dropdown__menu {
+    width: 100%;
+    min-width: 100%;
 }
