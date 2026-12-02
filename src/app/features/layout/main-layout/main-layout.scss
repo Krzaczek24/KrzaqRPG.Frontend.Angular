@@ -46,6 +46,7 @@
 }
 
 .main-layout__control,
+.main-layout__begin-travel,
 .main-layout__logout {
     transition:
         border-color 150ms ease,
@@ -54,18 +55,17 @@
 }
 
 .main-layout__control:hover,
+.main-layout__control:focus-visible,
+.main-layout__begin-travel:hover:not(:disabled),
+.main-layout__begin-travel:focus-visible,
 .main-layout__nav-link--active,
 .main-layout__logout:is(:hover, :focus-visible) {
     border-color: var(--color-accent);
     background: var(--color-surface-raised);
-}
-
-.main-layout__nav-link--active,
-.main-layout__logout:is(:hover, :focus-visible) {
     color: var(--color-accent);
 }
 
-:is(.main-layout__control, .main-layout__logout):focus-visible {
+:is(.main-layout__control, .main-layout__begin-travel, .main-layout__logout):focus-visible {
     outline: 2px solid var(--color-accent);
     outline-offset: 2px;
 }
@@ -82,6 +82,11 @@
 
 .main-layout__side .main-layout__control {
     width: 100%;
+}
+
+.main-layout__side:not(.main-layout__side--right) .main-layout__control {
+    justify-content: center;
+    text-align: center;
 }
 
 .main-layout__side--right {
@@ -356,9 +361,9 @@
 }
 
 .main-layout__begin-travel {
-    display: flex;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
     align-items: center;
-    justify-content: space-between;
     gap: 10px;
     width: 100%;
     margin-top: auto;
@@ -372,14 +377,16 @@
     font-weight: 700;
 }
 
-.main-layout__begin-travel:hover:not(:disabled),
-.main-layout__begin-travel:focus-visible {
-    color: var(--color-accent);
+.main-layout__cancel-travel-trigger {
+    border-color: var(--color-border);
+    background: var(--color-surface);
 }
 
-.main-layout__begin-travel:focus-visible {
-    outline: 2px solid var(--color-accent);
-    outline-offset: 2px;
+.main-layout__begin-travel > span:first-child {
+    grid-column: 2;
+    grid-row: 1;
+    justify-self: center;
+    text-align: center;
 }
 
 .main-layout__begin-travel:disabled {
@@ -388,6 +395,9 @@
 }
 
 .main-layout__begin-travel-time {
+    grid-column: 3;
+    grid-row: 1;
+    justify-self: end;
     color: var(--color-muted);
     font-size: 0.85rem;
     font-variant-numeric: tabular-nums;

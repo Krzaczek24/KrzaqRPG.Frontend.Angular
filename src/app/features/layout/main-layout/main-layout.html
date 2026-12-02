@@ -135,9 +135,9 @@
                             (click)="cancelTravelConfirmation.showModal()"
                         >
                             @if (worldMapData.isCancellingTravel()) {
-                                {{ i18n.text.cancellingTravel }}
+                                <span>{{ i18n.text.cancellingTravel }}</span>
                             } @else {
-                                {{ i18n.text.cancelTravel }}
+                                <span>{{ i18n.text.cancelTravel }}</span>
                             }
                         </button>
                         <dialog
