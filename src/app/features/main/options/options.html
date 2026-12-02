@@ -1,228 +1,632 @@
 <section class="options-page" aria-labelledby="options-title">
     <h1 id="options-title">{{ i18n.text.options }}</h1>
-    <section
-        class="options-page__settings appearance-controls"
-        [attr.aria-label]="
-            i18n.text.paletteLabel +
-            ' / ' +
-            i18n.text.languageLabel +
-            ' / ' +
-            i18n.text.timeFormatLabel +
-            ' / ' +
-            i18n.text.dateFormatLabel
-        "
-    >
-        <div class="appearance-control palette-picker">
-            <span class="appearance-control__label">{{ i18n.text.paletteLabel }}</span>
-            <div class="appearance-dropdown theme-dropdown">
-                <button
-                    class="game-button appearance-dropdown__trigger"
-                    type="button"
-                    aria-controls="theme-options"
-                    [attr.aria-expanded]="openDropdown === 'theme'"
-                    [attr.aria-label]="i18n.text.paletteLabel + ': ' + selectedPaletteLabel"
-                    (click)="toggleDropdown('theme'); $event.stopPropagation()"
-                >
-                    <span>{{ selectedPaletteLabel }}</span>
-                    <span
-                        class="appearance-dropdown__chevron"
-                        [class.appearance-dropdown__chevron--open]="openDropdown === 'theme'"
-                        aria-hidden="true"
-                    ></span>
-                </button>
-                @if (openDropdown === 'theme') {
-                    <div
-                        class="appearance-dropdown__menu"
-                        id="theme-options"
-                        role="listbox"
-                        [attr.aria-label]="i18n.text.paletteLabel"
-                        (click)="$event.stopPropagation()"
-                    >
+    @if (optionsSections.selectedSection() === 'personalization') {
+        <section class="options-page__group" aria-labelledby="personalization-title">
+            <h2 class="options-page__section-title" id="personalization-title">
+                {{ i18n.text.personalizationSectionLabel }}
+            </h2>
+            <div class="options-page__settings appearance-controls">
+                <section class="options-page__subgroup" aria-labelledby="hero-options-title">
+                    <h3 class="options-page__subgroup-title" id="hero-options-title">
+                        {{ i18n.text.heroOptionsGroupLabel }}
+                    </h3>
+                    <div class="options-page__subgroup-settings">
+                        <div class="appearance-control hero-marker-picker">
+                            <span class="appearance-control__label">
+                                {{ i18n.text.heroMarkerLabel }}
+                            </span>
+                            <div class="appearance-dropdown hero-marker-dropdown">
+                                <button
+                                    class="game-button appearance-dropdown__trigger"
+                                    type="button"
+                                    aria-controls="hero-marker-options"
+                                    [attr.aria-expanded]="openDropdown === 'heroMarker'"
+                                    [attr.aria-label]="
+                                        i18n.text.heroMarkerLabel + ': ' + selectedHeroMarkerLabel
+                                    "
+                                    (click)="toggleDropdown('heroMarker'); $event.stopPropagation()"
+                                >
+                                    <span class="hero-marker-selection">
+                                        <img
+                                            class="hero-marker-selection__image"
+                                            [src]="heroMarker.selectedMarkerImage"
+                                            alt=""
+                                            aria-hidden="true"
+                                        />
+                                        <span>{{ selectedHeroMarkerLabel }}</span>
+                                    </span>
+                                    <span
+                                        class="appearance-dropdown__chevron"
+                                        [class.appearance-dropdown__chevron--open]="
+                                            openDropdown === 'heroMarker'
+                                        "
+                                        aria-hidden="true"
+                                    ></span>
+                                </button>
+                                @if (openDropdown === 'heroMarker') {
+                                    <div
+                                        class="appearance-dropdown__menu"
+                                        id="hero-marker-options"
+                                        role="listbox"
+                                        [attr.aria-label]="i18n.text.heroMarkerLabel"
+                                        (click)="$event.stopPropagation()"
+                                    >
+                                        @for (option of heroMarkerOptions; track option.value) {
+                                            <button
+                                                class="appearance-dropdown__option hero-marker-option"
+                                                type="button"
+                                                role="option"
+                                                [attr.aria-selected]="
+                                                    heroMarker.selectedMarker() === option.value
+                                                "
+                                                [attr.data-hero-marker]="option.value"
+                                                (click)="selectHeroMarker(option.value)"
+                                            >
+                                                <img
+                                                    class="hero-marker-option__image"
+                                                    [src]="option.image"
+                                                    alt=""
+                                                    aria-hidden="true"
+                                                    loading="lazy"
+                                                />
+                                                <span>{{ option.label }}</span>
+                                                @if (heroMarker.selectedMarker() === option.value) {
+                                                    <span
+                                                        class="appearance-dropdown__check"
+                                                        aria-hidden="true"
+                                                        >✓</span
+                                                    >
+                                                }
+                                            </button>
+                                        }
+                                    </div>
+                                }
+                            </div>
+                        </div>
+                        <div class="appearance-control hero-marker-backdrop-picker">
+                            <span class="appearance-control__label">
+                                {{ i18n.text.heroMarkerBackdropLabel }}
+                            </span>
+                            <div class="appearance-dropdown">
+                                <button
+                                    class="game-button appearance-dropdown__trigger"
+                                    type="button"
+                                    aria-controls="hero-marker-backdrop-options"
+                                    [attr.aria-expanded]="openDropdown === 'heroMarkerBackdrop'"
+                                    [attr.aria-label]="
+                                        i18n.text.heroMarkerBackdropLabel +
+                                        ': ' +
+                                        selectedHeroMarkerBackdropLabel
+                                    "
+                                    (click)="
+                                        toggleDropdown('heroMarkerBackdrop');
+                                        $event.stopPropagation()
+                                    "
+                                >
+                                    <span>{{ selectedHeroMarkerBackdropLabel }}</span>
+                                    <span
+                                        class="appearance-dropdown__chevron"
+                                        [class.appearance-dropdown__chevron--open]="
+                                            openDropdown === 'heroMarkerBackdrop'
+                                        "
+                                        aria-hidden="true"
+                                    ></span>
+                                </button>
+                                @if (openDropdown === 'heroMarkerBackdrop') {
+                                    <div
+                                        class="appearance-dropdown__menu"
+                                        id="hero-marker-backdrop-options"
+                                        role="listbox"
+                                        [attr.aria-label]="i18n.text.heroMarkerBackdropLabel"
+                                        (click)="$event.stopPropagation()"
+                                    >
+                                        @for (
+                                            option of heroMarkerBackdropOptions;
+                                            track option.value
+                                        ) {
+                                            <button
+                                                class="appearance-dropdown__option"
+                                                type="button"
+                                                role="option"
+                                                [attr.aria-selected]="
+                                                    heroMarkerBackdrop.mode() === option.value
+                                                "
+                                                [attr.data-hero-marker-backdrop]="option.value"
+                                                (click)="selectHeroMarkerBackdrop(option.value)"
+                                            >
+                                                <span>{{ option.label }}</span>
+                                                @if (heroMarkerBackdrop.mode() === option.value) {
+                                                    <span
+                                                        class="appearance-dropdown__check"
+                                                        aria-hidden="true"
+                                                        >✓</span
+                                                    >
+                                                }
+                                            </button>
+                                        }
+                                    </div>
+                                }
+                            </div>
+                        </div>
+                        <div class="appearance-control hero-marker-background-transparency">
+                            <label
+                                class="appearance-control__label"
+                                for="hero-marker-background-transparency"
+                            >
+                                {{ i18n.text.heroMarkerBackgroundTransparencyLabel }}
+                            </label>
+                            <div class="hero-marker-background-transparency__control">
+                                <input
+                                    id="hero-marker-background-transparency"
+                                    type="range"
+                                    min="0"
+                                    max="100"
+                                    step="5"
+                                    [value]="heroMarkerBackdrop.backgroundTransparency()"
+                                    [disabled]="!heroMarkerBackdrop.hasBackground"
+                                    (input)="onHeroMarkerBackgroundTransparencyInput($event)"
+                                />
+                                <output for="hero-marker-background-transparency">
+                                    {{ heroMarkerBackdrop.backgroundTransparency() }}%
+                                </output>
+                            </div>
+                        </div>
+                        <label class="appearance-control hero-marker-route-preview">
+                            <span class="appearance-control__label">
+                                {{ i18n.text.heroMarkerRoutePreviewLabel }}
+                            </span>
+                            <input
+                                type="checkbox"
+                                [checked]="heroMarkerRoutePreview.enabled()"
+                                (change)="onHeroMarkerRoutePreviewChange($event)"
+                            />
+                            <span
+                                class="hero-marker-route-preview__indicator"
+                                aria-hidden="true"
+                            ></span>
+                        </label>
+                    </div>
+                </section>
+                <section class="options-page__subgroup" aria-labelledby="travel-options-title">
+                    <h3 class="options-page__subgroup-title" id="travel-options-title">
+                        {{ i18n.text.travelOptionsGroupLabel }}
+                    </h3>
+                    <div class="options-page__subgroup-settings">
+                        <div class="appearance-control travel-intermediate-marker-picker">
+                            <span class="appearance-control__label">
+                                {{ i18n.text.travelIntermediateMarkerLabel }}
+                            </span>
+                            <div class="appearance-dropdown">
+                                <button
+                                    class="game-button appearance-dropdown__trigger"
+                                    type="button"
+                                    aria-controls="travel-intermediate-marker-options"
+                                    [attr.aria-expanded]="
+                                        openDropdown === 'travelIntermediateMarker'
+                                    "
+                                    [attr.aria-label]="
+                                        i18n.text.travelIntermediateMarkerLabel +
+                                        ': ' +
+                                        selectedTravelIntermediateMarkerLabel
+                                    "
+                                    (click)="
+                                        toggleDropdown('travelIntermediateMarker');
+                                        $event.stopPropagation()
+                                    "
+                                >
+                                    <span class="hero-marker-selection">
+                                        @if (
+                                            travelIntermediateMarker.selectedMarkerImage;
+                                            as image
+                                        ) {
+                                            <img
+                                                class="hero-marker-selection__image"
+                                                [src]="image"
+                                                alt=""
+                                                aria-hidden="true"
+                                            />
+                                        }
+                                        <span>{{ selectedTravelIntermediateMarkerLabel }}</span>
+                                    </span>
+                                    <span
+                                        class="appearance-dropdown__chevron"
+                                        [class.appearance-dropdown__chevron--open]="
+                                            openDropdown === 'travelIntermediateMarker'
+                                        "
+                                        aria-hidden="true"
+                                    ></span>
+                                </button>
+                                @if (openDropdown === 'travelIntermediateMarker') {
+                                    <div
+                                        class="appearance-dropdown__menu"
+                                        id="travel-intermediate-marker-options"
+                                        role="listbox"
+                                        [attr.aria-label]="i18n.text.travelIntermediateMarkerLabel"
+                                        (click)="$event.stopPropagation()"
+                                    >
+                                        @for (
+                                            option of travelIntermediateMarkerOptions;
+                                            track option.value
+                                        ) {
+                                            <button
+                                                class="appearance-dropdown__option hero-marker-option"
+                                                type="button"
+                                                role="option"
+                                                [attr.aria-selected]="
+                                                    travelIntermediateMarker.selectedMarker() ===
+                                                    option.value
+                                                "
+                                                [attr.data-travel-intermediate-marker]="
+                                                    option.value
+                                                "
+                                                (click)="
+                                                    selectTravelIntermediateMarker(option.value)
+                                                "
+                                            >
+                                                @if (option.image) {
+                                                    <img
+                                                        class="hero-marker-option__image"
+                                                        [src]="option.image"
+                                                        alt=""
+                                                        aria-hidden="true"
+                                                        loading="lazy"
+                                                    />
+                                                }
+                                                <span>{{ option.label }}</span>
+                                                @if (
+                                                    travelIntermediateMarker.selectedMarker() ===
+                                                    option.value
+                                                ) {
+                                                    <span
+                                                        class="appearance-dropdown__check"
+                                                        aria-hidden="true"
+                                                        >✓</span
+                                                    >
+                                                }
+                                            </button>
+                                        }
+                                    </div>
+                                }
+                            </div>
+                        </div>
+                        <div class="appearance-control travel-end-marker-picker">
+                            <span class="appearance-control__label">
+                                {{ i18n.text.travelEndMarkerLabel }}
+                            </span>
+                            <div class="appearance-dropdown travel-end-marker-dropdown">
+                                <button
+                                    class="game-button appearance-dropdown__trigger"
+                                    type="button"
+                                    aria-controls="travel-end-marker-options"
+                                    [attr.aria-expanded]="openDropdown === 'travelEndMarker'"
+                                    [attr.aria-label]="
+                                        i18n.text.travelEndMarkerLabel +
+                                        ': ' +
+                                        selectedTravelEndMarkerLabel
+                                    "
+                                    (click)="
+                                        toggleDropdown('travelEndMarker'); $event.stopPropagation()
+                                    "
+                                >
+                                    <span class="hero-marker-selection">
+                                        <img
+                                            class="hero-marker-selection__image"
+                                            [src]="travelEndMarker.selectedMarkerImage"
+                                            alt=""
+                                            aria-hidden="true"
+                                        />
+                                        <span>{{ selectedTravelEndMarkerLabel }}</span>
+                                    </span>
+                                    <span
+                                        class="appearance-dropdown__chevron"
+                                        [class.appearance-dropdown__chevron--open]="
+                                            openDropdown === 'travelEndMarker'
+                                        "
+                                        aria-hidden="true"
+                                    ></span>
+                                </button>
+                                @if (openDropdown === 'travelEndMarker') {
+                                    <div
+                                        class="appearance-dropdown__menu"
+                                        id="travel-end-marker-options"
+                                        role="listbox"
+                                        [attr.aria-label]="i18n.text.travelEndMarkerLabel"
+                                        (click)="$event.stopPropagation()"
+                                    >
+                                        @for (option of heroMarkerOptions; track option.value) {
+                                            <button
+                                                class="appearance-dropdown__option hero-marker-option"
+                                                type="button"
+                                                role="option"
+                                                [attr.aria-selected]="
+                                                    travelEndMarker.selectedMarker() ===
+                                                    option.value
+                                                "
+                                                [attr.data-travel-end-marker]="option.value"
+                                                (click)="selectTravelEndMarker(option.value)"
+                                            >
+                                                <img
+                                                    class="hero-marker-option__image"
+                                                    [src]="option.image"
+                                                    alt=""
+                                                    aria-hidden="true"
+                                                    loading="lazy"
+                                                />
+                                                <span>{{ option.label }}</span>
+                                                @if (
+                                                    travelEndMarker.selectedMarker() ===
+                                                    option.value
+                                                ) {
+                                                    <span
+                                                        class="appearance-dropdown__check"
+                                                        aria-hidden="true"
+                                                        >✓</span
+                                                    >
+                                                }
+                                            </button>
+                                        }
+                                    </div>
+                                }
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </section>
+    } @else {
+        <section class="options-page__group" aria-labelledby="system-settings-title">
+            <h2 class="options-page__section-title" id="system-settings-title">
+                {{ i18n.text.systemSettingsSectionLabel }}
+            </h2>
+            <div
+                class="options-page__settings appearance-controls"
+                [attr.aria-label]="
+                    i18n.text.paletteLabel +
+                    ' / ' +
+                    i18n.text.languageLabel +
+                    ' / ' +
+                    i18n.text.timeFormatLabel +
+                    ' / ' +
+                    i18n.text.dateFormatLabel
+                "
+            >
+                <div class="appearance-control palette-picker">
+                    <span class="appearance-control__label">{{ i18n.text.paletteLabel }}</span>
+                    <div class="appearance-dropdown theme-dropdown">
+                        <button
+                            class="game-button appearance-dropdown__trigger"
+                            type="button"
+                            aria-controls="theme-options"
+                            [attr.aria-expanded]="openDropdown === 'theme'"
+                            [attr.aria-label]="i18n.text.paletteLabel + ': ' + selectedPaletteLabel"
+                            (click)="toggleDropdown('theme'); $event.stopPropagation()"
+                        >
+                            <span>{{ selectedPaletteLabel }}</span>
+                            <span
+                                class="appearance-dropdown__chevron"
+                                [class.appearance-dropdown__chevron--open]="
+                                    openDropdown === 'theme'
+                                "
+                                aria-hidden="true"
+                            ></span>
+                        </button>
+                        @if (openDropdown === 'theme') {
+                            <div
+                                class="appearance-dropdown__menu"
+                                id="theme-options"
+                                role="listbox"
+                                [attr.aria-label]="i18n.text.paletteLabel"
+                                (click)="$event.stopPropagation()"
+                            >
+                                @for (option of paletteOptions; track option.value) {
+                                    <button
+                                        class="appearance-dropdown__option"
+                                        type="button"
+                                        role="option"
+                                        [attr.aria-selected]="
+                                            theme.selectedPalette() === option.value
+                                        "
+                                        (click)="
+                                            theme.selectPalette(option.value); openDropdown = null
+                                        "
+                                    >
+                                        <span
+                                            class="appearance-dropdown__swatch"
+                                            [attr.data-theme]="option.value"
+                                            aria-hidden="true"
+                                        ></span>
+                                        <span>{{ option.label }}</span>
+                                        @if (theme.selectedPalette() === option.value) {
+                                            <span
+                                                class="appearance-dropdown__check"
+                                                aria-hidden="true"
+                                                >✓</span
+                                            >
+                                        }
+                                    </button>
+                                }
+                            </div>
+                        }
+                    </div>
+                    <div class="palette-picker__options">
                         @for (option of paletteOptions; track option.value) {
                             <button
-                                class="appearance-dropdown__option"
+                                [class]="'palette-option palette-option--' + option.value"
                                 type="button"
-                                role="option"
-                                [attr.aria-selected]="theme.selectedPalette() === option.value"
-                                (click)="theme.selectPalette(option.value); openDropdown = null"
+                                [attr.data-tooltip]="option.label"
+                                [attr.aria-label]="option.label"
+                                [attr.aria-pressed]="theme.selectedPalette() === option.value"
+                                (click)="theme.selectPalette(option.value)"
                             >
-                                <span
-                                    class="appearance-dropdown__swatch"
-                                    [attr.data-theme]="option.value"
-                                    aria-hidden="true"
-                                ></span>
-                                <span>{{ option.label }}</span>
-                                @if (theme.selectedPalette() === option.value) {
-                                    <span class="appearance-dropdown__check" aria-hidden="true"
-                                        >✓</span
-                                    >
-                                }
+                                <span class="sr-only">{{ option.label }}</span>
                             </button>
                         }
                     </div>
-                }
-            </div>
-            <div class="palette-picker__options">
-                @for (option of paletteOptions; track option.value) {
-                    <button
-                        [class]="'palette-option palette-option--' + option.value"
-                        type="button"
-                        [attr.data-tooltip]="option.label"
-                        [attr.aria-label]="option.label"
-                        [attr.aria-pressed]="theme.selectedPalette() === option.value"
-                        (click)="theme.selectPalette(option.value)"
-                    >
-                        <span class="sr-only">{{ option.label }}</span>
-                    </button>
-                }
-            </div>
-        </div>
+                </div>
 
-        <div class="appearance-control language-picker">
-            <span class="appearance-control__label">{{ i18n.text.languageLabel }}</span>
-            <div class="appearance-dropdown">
-                <button
-                    class="game-button appearance-dropdown__trigger"
-                    type="button"
-                    aria-controls="language-options"
-                    [attr.aria-expanded]="openDropdown === 'language'"
-                    [attr.aria-label]="i18n.text.languageLabel + ': ' + currentLanguage.label"
-                    (click)="toggleDropdown('language'); $event.stopPropagation()"
-                >
-                    <span>{{ currentLanguage.label }}</span>
-                    <span
-                        class="appearance-dropdown__chevron"
-                        [class.appearance-dropdown__chevron--open]="openDropdown === 'language'"
-                        aria-hidden="true"
-                    ></span>
-                </button>
-                @if (openDropdown === 'language') {
-                    <div
-                        class="appearance-dropdown__menu"
-                        id="language-options"
-                        role="listbox"
-                        [attr.aria-label]="i18n.text.languageLabel"
-                        (click)="$event.stopPropagation()"
-                    >
-                        @for (language of languageOptions; track language.code) {
-                            <button
-                                class="appearance-dropdown__option"
-                                type="button"
-                                role="option"
-                                [attr.aria-selected]="i18n.language() === language.code"
-                                (click)="selectLanguage(language.code); openDropdown = null"
-                            >
-                                <span>{{ language.label }}</span>
-                                @if (i18n.language() === language.code) {
-                                    <span class="appearance-dropdown__check" aria-hidden="true"
-                                        >✓</span
-                                    >
-                                }
-                            </button>
-                        }
-                    </div>
-                }
-            </div>
-        </div>
-
-        <div class="appearance-control format-picker">
-            <span class="appearance-control__label">{{ i18n.text.timeFormatLabel }}</span>
-            <div class="appearance-dropdown format-picker__dropdown time-format-dropdown">
-                <button
-                    class="game-button appearance-dropdown__trigger"
-                    type="button"
-                    aria-controls="time-format-options"
-                    [attr.aria-expanded]="openDropdown === 'timeFormat'"
-                    [attr.aria-label]="i18n.text.timeFormatLabel + ': ' + selectedTimeFormatLabel"
-                    (click)="toggleDropdown('timeFormat'); $event.stopPropagation()"
-                >
-                    <span>{{ selectedTimeFormatLabel }}</span>
-                    <span
-                        class="appearance-dropdown__chevron"
-                        [class.appearance-dropdown__chevron--open]="
-                            openDropdown === 'timeFormat'
-                        "
-                        aria-hidden="true"
-                    ></span>
-                </button>
-                @if (openDropdown === 'timeFormat') {
-                    <div
-                        class="appearance-dropdown__menu"
-                        id="time-format-options"
-                        role="listbox"
-                        [attr.aria-label]="i18n.text.timeFormatLabel"
-                        (click)="$event.stopPropagation()"
-                    >
-                        @for (option of timeFormatOptions; track option.value) {
-                            <button
-                                class="appearance-dropdown__option"
-                                type="button"
-                                role="option"
-                                [attr.aria-selected]="
-                                    dateTimeFormats.timeFormat() === option.value
+                <div class="appearance-control language-picker">
+                    <span class="appearance-control__label">{{ i18n.text.languageLabel }}</span>
+                    <div class="appearance-dropdown">
+                        <button
+                            class="game-button appearance-dropdown__trigger"
+                            type="button"
+                            aria-controls="language-options"
+                            [attr.aria-expanded]="openDropdown === 'language'"
+                            [attr.aria-label]="
+                                i18n.text.languageLabel + ': ' + currentLanguage.label
+                            "
+                            (click)="toggleDropdown('language'); $event.stopPropagation()"
+                        >
+                            <span>{{ currentLanguage.label }}</span>
+                            <span
+                                class="appearance-dropdown__chevron"
+                                [class.appearance-dropdown__chevron--open]="
+                                    openDropdown === 'language'
                                 "
-                                (click)="selectTimeFormat(option.value)"
+                                aria-hidden="true"
+                            ></span>
+                        </button>
+                        @if (openDropdown === 'language') {
+                            <div
+                                class="appearance-dropdown__menu"
+                                id="language-options"
+                                role="listbox"
+                                [attr.aria-label]="i18n.text.languageLabel"
+                                (click)="$event.stopPropagation()"
                             >
-                                <span>{{ option.label }}</span>
-                                @if (dateTimeFormats.timeFormat() === option.value) {
-                                    <span class="appearance-dropdown__check" aria-hidden="true"
-                                        >✓</span
+                                @for (language of languageOptions; track language.code) {
+                                    <button
+                                        class="appearance-dropdown__option"
+                                        type="button"
+                                        role="option"
+                                        [attr.aria-selected]="i18n.language() === language.code"
+                                        (click)="selectLanguage(language.code); openDropdown = null"
                                     >
+                                        <span>{{ language.label }}</span>
+                                        @if (i18n.language() === language.code) {
+                                            <span
+                                                class="appearance-dropdown__check"
+                                                aria-hidden="true"
+                                                >✓</span
+                                            >
+                                        }
+                                    </button>
                                 }
-                            </button>
+                            </div>
                         }
                     </div>
-                }
-            </div>
-        </div>
+                </div>
 
-        <div class="appearance-control format-picker">
-            <span class="appearance-control__label">{{ i18n.text.dateFormatLabel }}</span>
-            <div class="appearance-dropdown format-picker__dropdown date-format-dropdown">
-                <button
-                    class="game-button appearance-dropdown__trigger"
-                    type="button"
-                    aria-controls="date-format-options"
-                    [attr.aria-expanded]="openDropdown === 'dateFormat'"
-                    [attr.aria-label]="i18n.text.dateFormatLabel + ': ' + selectedDateFormatLabel"
-                    (click)="toggleDropdown('dateFormat'); $event.stopPropagation()"
-                >
-                    <span>{{ selectedDateFormatLabel }}</span>
-                    <span
-                        class="appearance-dropdown__chevron"
-                        [class.appearance-dropdown__chevron--open]="
-                            openDropdown === 'dateFormat'
-                        "
-                        aria-hidden="true"
-                    ></span>
-                </button>
-                @if (openDropdown === 'dateFormat') {
-                    <div
-                        class="appearance-dropdown__menu"
-                        id="date-format-options"
-                        role="listbox"
-                        [attr.aria-label]="i18n.text.dateFormatLabel"
-                        (click)="$event.stopPropagation()"
-                    >
-                        @for (format of dateFormatOptions; track format) {
-                            <button
-                                class="appearance-dropdown__option"
-                                type="button"
-                                role="option"
-                                [attr.aria-selected]="dateTimeFormats.dateFormat() === format"
-                                (click)="selectDateFormat(format)"
+                <div class="appearance-control format-picker">
+                    <span class="appearance-control__label">{{ i18n.text.timeFormatLabel }}</span>
+                    <div class="appearance-dropdown format-picker__dropdown time-format-dropdown">
+                        <button
+                            class="game-button appearance-dropdown__trigger"
+                            type="button"
+                            aria-controls="time-format-options"
+                            [attr.aria-expanded]="openDropdown === 'timeFormat'"
+                            [attr.aria-label]="
+                                i18n.text.timeFormatLabel + ': ' + selectedTimeFormatLabel
+                            "
+                            (click)="toggleDropdown('timeFormat'); $event.stopPropagation()"
+                        >
+                            <span>{{ selectedTimeFormatLabel }}</span>
+                            <span
+                                class="appearance-dropdown__chevron"
+                                [class.appearance-dropdown__chevron--open]="
+                                    openDropdown === 'timeFormat'
+                                "
+                                aria-hidden="true"
+                            ></span>
+                        </button>
+                        @if (openDropdown === 'timeFormat') {
+                            <div
+                                class="appearance-dropdown__menu"
+                                id="time-format-options"
+                                role="listbox"
+                                [attr.aria-label]="i18n.text.timeFormatLabel"
+                                (click)="$event.stopPropagation()"
                             >
-                                <span>{{ dateFormatOptionLabel(format) }}</span>
-                                @if (dateTimeFormats.dateFormat() === format) {
-                                    <span class="appearance-dropdown__check" aria-hidden="true"
-                                        >✓</span
+                                @for (option of timeFormatOptions; track option.value) {
+                                    <button
+                                        class="appearance-dropdown__option"
+                                        type="button"
+                                        role="option"
+                                        [attr.aria-selected]="
+                                            dateTimeFormats.timeFormat() === option.value
+                                        "
+                                        (click)="selectTimeFormat(option.value)"
                                     >
+                                        <span>{{ option.label }}</span>
+                                        @if (dateTimeFormats.timeFormat() === option.value) {
+                                            <span
+                                                class="appearance-dropdown__check"
+                                                aria-hidden="true"
+                                                >✓</span
+                                            >
+                                        }
+                                    </button>
                                 }
-                            </button>
+                            </div>
                         }
                     </div>
-                }
+                </div>
+
+                <div class="appearance-control format-picker">
+                    <span class="appearance-control__label">{{ i18n.text.dateFormatLabel }}</span>
+                    <div class="appearance-dropdown format-picker__dropdown date-format-dropdown">
+                        <button
+                            class="game-button appearance-dropdown__trigger"
+                            type="button"
+                            aria-controls="date-format-options"
+                            [attr.aria-expanded]="openDropdown === 'dateFormat'"
+                            [attr.aria-label]="
+                                i18n.text.dateFormatLabel + ': ' + selectedDateFormatLabel
+                            "
+                            (click)="toggleDropdown('dateFormat'); $event.stopPropagation()"
+                        >
+                            <span>{{ selectedDateFormatLabel }}</span>
+                            <span
+                                class="appearance-dropdown__chevron"
+                                [class.appearance-dropdown__chevron--open]="
+                                    openDropdown === 'dateFormat'
+                                "
+                                aria-hidden="true"
+                            ></span>
+                        </button>
+                        @if (openDropdown === 'dateFormat') {
+                            <div
+                                class="appearance-dropdown__menu"
+                                id="date-format-options"
+                                role="listbox"
+                                [attr.aria-label]="i18n.text.dateFormatLabel"
+                                (click)="$event.stopPropagation()"
+                            >
+                                @for (format of dateFormatOptions; track format) {
+                                    <button
+                                        class="appearance-dropdown__option"
+                                        type="button"
+                                        role="option"
+                                        [attr.aria-selected]="
+                                            dateTimeFormats.dateFormat() === format
+                                        "
+                                        (click)="selectDateFormat(format)"
+                                    >
+                                        <span>{{ dateFormatOptionLabel(format) }}</span>
+                                        @if (dateTimeFormats.dateFormat() === format) {
+                                            <span
+                                                class="appearance-dropdown__check"
+                                                aria-hidden="true"
+                                                >✓</span
+                                            >
+                                        }
+                                    </button>
+                                }
+                            </div>
+                        }
+                    </div>
+                </div>
             </div>
-        </div>
-    </section>
+        </section>
+    }
 </section>

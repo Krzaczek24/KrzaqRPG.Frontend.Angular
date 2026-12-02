@@ -1,6 +1,11 @@
 import { Component, HostListener, inject, signal } from '@angular/core';
 import { AreaDto } from '../../../core/api/api-client';
+import { HeroMarkerBackdropService } from '../../../core/hero-marker-backdrop';
+import { HeroMarkerService } from '../../../core/hero-marker';
+import { HeroMarkerRoutePreviewService } from '../../../core/hero-marker-route-preview';
 import { I18nService } from '../../../core/i18n/i18n.service';
+import { TravelEndMarkerService } from '../../../core/travel-end-marker';
+import { TravelIntermediateMarkerService } from '../../../core/travel-intermediate-marker';
 import { WorldMapDataService } from './world-map-data.service';
 import { getWorldMapRouteWaypoints } from './world-map-routes';
 
@@ -9,8 +14,19 @@ const INITIAL_ZOOM = 1;
 const MAX_ZOOM = 3;
 const ZOOM_STEP = 0.25;
 const MAX_MAP_COORDINATE = 2000;
+const ROUTE_PREVIEW_SPEED = 12;
+const DRAG_CLICK_THRESHOLD = 4;
 const ROUTE_START_COLOR = [118, 80, 51] as const;
 const ROUTE_END_COLOR = [223, 183, 131] as const;
+
+type RoutePoint = { x: number; y: number };
+type RouteCorner = {
+    before: RoutePoint;
+    after: RoutePoint;
+    middle: RoutePoint;
+    leftControl: RoutePoint;
+    rightControl: RoutePoint;
+};
 
 @Component({
     imports: [],
@@ -20,6 +36,11 @@ const ROUTE_END_COLOR = [223, 183, 131] as const;
 })
 export class WorldMap {
     public readonly i18n = inject(I18nService);
+    public readonly heroMarkerBackdrop = inject(HeroMarkerBackdropService);
+    public readonly heroMarker = inject(HeroMarkerService);
+    public readonly heroMarkerRoutePreview = inject(HeroMarkerRoutePreviewService);
+    public readonly travelEndMarker = inject(TravelEndMarkerService);
+    public readonly travelIntermediateMarker = inject(TravelIntermediateMarkerService);
     public readonly worldMapData = inject(WorldMapDataService);
     public readonly minZoom = MIN_ZOOM;
     public zoom = INITIAL_ZOOM;
@@ -28,8 +49,12 @@ export class WorldMap {
     public isDragging = false;
     public readonly cursorCoordinates = signal<{ x: number; y: number } | null>(null);
     public readonly recentClickedCoordinates = signal<{ x: number; y: number }[]>([]);
+    public readonly hoveredAreaId = signal<number | null>(null);
     private pointerX = 0;
     private pointerY = 0;
+    private dragStartX = 0;
+    private dragStartY = 0;
+    private hasDragged = false;
     private viewportWidth = 0;
     private viewportHeight = 0;
     private viewportElement: HTMLElement | null = null;
@@ -57,8 +82,7 @@ export class WorldMap {
 
     public get destinationPosition(): { x: number; y: number; name: string } | null {
         const travelRoute = this.worldMapData.travelRoute();
-        const area =
-            travelRoute.at(-1)?.area ?? this.worldMapData.selectedPaths().at(-1);
+        const area = travelRoute.at(-1)?.area ?? this.worldMapData.selectedPaths().at(-1);
         const position = area ? this.getAreaPosition(area) : null;
         if (!position || !area) {
             return null;
@@ -70,8 +94,95 @@ export class WorldMap {
         };
     }
 
+    public get selectedRoutePreview(): {
+        d: string;
+        length: number;
+        duration: string;
+    } | null {
+        if (
+            this.worldMapData.selectedPaths().length === 0 ||
+            this.worldMapData.travelRoute().length > 0
+        ) {
+            return null;
+        }
+
+        const path = this.routePath;
+        return path ? { d: path.d, length: path.length, duration: path.duration } : null;
+    }
+
+    public get intermediatePositions(): { id: number; x: number; y: number; name: string }[] {
+        const travelRoute = this.worldMapData.travelRoute();
+        const intermediateAreas =
+            travelRoute.length > 0
+                ? travelRoute
+                      .filter(({ status }) => status !== 'current' && status !== 'destination')
+                      .map(({ area }) => area)
+                : this.worldMapData.selectedPaths().slice(0, -1);
+
+        return intermediateAreas.flatMap((area) => {
+            const position = this.getAreaPosition(area);
+            return position ? [{ id: area.id, name: area.name, ...position }] : [];
+        });
+    }
+
+    public get availableTravelPaths(): {
+        id: number;
+        targetAreaId: number;
+        d: string;
+        length: number;
+        duration: string;
+    }[] {
+        const sourceArea =
+            this.worldMapData.selectedPaths().at(-1) ?? this.worldMapData.currentArea();
+        const sourcePosition = sourceArea ? this.getAreaPosition(sourceArea) : null;
+        if (!sourceArea || !sourcePosition) {
+            return [];
+        }
+
+        return this.worldMapData.availableDestinations().flatMap(({ id, targetArea }) => {
+            const destinationArea = this.worldMapData
+                .areas()
+                .find((area) => area.id === targetArea.id);
+            const destinationPosition = destinationArea
+                ? this.getAreaPosition(destinationArea)
+                : null;
+            if (!destinationArea || !destinationPosition) {
+                return [];
+            }
+
+            const waypoints = getWorldMapRouteWaypoints(sourceArea.id, destinationArea.id).map(
+                (point) => ({
+                    x: (point.x * 100) / MAX_MAP_COORDINATE,
+                    y: (point.y * 100) / MAX_MAP_COORDINATE,
+                }),
+            );
+            const points = [sourcePosition, ...waypoints, destinationPosition].filter(
+                (point, index, route) =>
+                    index === 0 || point.x !== route[index - 1].x || point.y !== route[index - 1].y,
+            );
+            if (points.length < 2) {
+                return [];
+            }
+            const corners = this.getRouteCorners(points);
+            const d = this.getRoundedRoutePath(points, corners);
+            const length = this.getRouteLength(points, corners);
+
+            return [
+                {
+                    id,
+                    targetAreaId: targetArea.id,
+                    d,
+                    length,
+                    duration: this.routeAnimationDuration(length),
+                },
+            ];
+        });
+    }
+
     public get routePath(): {
         d: string;
+        length: number;
+        duration: string;
         segments: {
             id: number;
             d: string;
@@ -115,45 +226,8 @@ export class WorldMap {
             return null;
         }
 
-        const corners = route.slice(1, -1).map((corner, index) => {
-            const previous = route[index];
-            const next = route[index + 2];
-            const incomingLength = Math.hypot(corner.x - previous.x, corner.y - previous.y);
-            const outgoingLength = Math.hypot(next.x - corner.x, next.y - corner.y);
-            const radius = Math.min(3.5, incomingLength / 2, outgoingLength / 2);
-            const before = {
-                x: corner.x + ((previous.x - corner.x) * radius) / incomingLength,
-                y: corner.y + ((previous.y - corner.y) * radius) / incomingLength,
-            };
-            const after = {
-                x: corner.x + ((next.x - corner.x) * radius) / outgoingLength,
-                y: corner.y + ((next.y - corner.y) * radius) / outgoingLength,
-            };
-
-            return {
-                before,
-                after,
-                middle: {
-                    x: (before.x + 2 * corner.x + after.x) / 4,
-                    y: (before.y + 2 * corner.y + after.y) / 4,
-                },
-                leftControl: {
-                    x: (before.x + corner.x) / 2,
-                    y: (before.y + corner.y) / 2,
-                },
-                rightControl: {
-                    x: (corner.x + after.x) / 2,
-                    y: (corner.y + after.y) / 2,
-                },
-            };
-        });
-
-        let path = `M ${route[0].x},${route[0].y}`;
-        for (const [index, corner] of corners.entries()) {
-            const point = route[index + 1];
-            path += ` L ${corner.before.x},${corner.before.y} Q ${point.x},${point.y} ${corner.after.x},${corner.after.y}`;
-        }
-
+        const corners = this.getRouteCorners(route);
+        const path = this.getRoundedRoutePath(route, corners);
         const last = route.at(-1)!;
         const segments = route.slice(1).map((_, index) => {
             const previousCorner = index > 0 ? corners[index - 1] : null;
@@ -208,7 +282,9 @@ export class WorldMap {
         });
 
         return {
-            d: `${path} L ${last.x},${last.y}`,
+            d: path,
+            length: totalLength,
+            duration: this.routeAnimationDuration(totalLength),
             segments: coloredSegments,
         };
     }
@@ -229,8 +305,68 @@ export class WorldMap {
         }
     }
 
-    public onAreaClick(_area: AreaDto): void {
+    public onAreaClick(_area: AreaDto, event?: MouseEvent): void {
+        if (this.hasDragged) {
+            this.hasDragged = false;
+            event?.stopPropagation();
+            return;
+        }
+
         this.worldMapData.selectArea(_area);
+    }
+
+    public onAreaHover(areaId: number, isHovered: boolean): void {
+        if (isHovered && this.worldMapData.isAreaReachable(areaId)) {
+            this.hoveredAreaId.set(areaId);
+        } else if (this.hoveredAreaId() === areaId) {
+            this.hoveredAreaId.set(null);
+        }
+    }
+
+    private getRouteCorners(route: RoutePoint[]): RouteCorner[] {
+        return route.slice(1, -1).map((corner, index) => {
+            const previous = route[index];
+            const next = route[index + 2];
+            const incomingLength = Math.hypot(corner.x - previous.x, corner.y - previous.y);
+            const outgoingLength = Math.hypot(next.x - corner.x, next.y - corner.y);
+            const radius = Math.min(3.5, incomingLength / 2, outgoingLength / 2);
+            const before = {
+                x: corner.x + ((previous.x - corner.x) * radius) / incomingLength,
+                y: corner.y + ((previous.y - corner.y) * radius) / incomingLength,
+            };
+            const after = {
+                x: corner.x + ((next.x - corner.x) * radius) / outgoingLength,
+                y: corner.y + ((next.y - corner.y) * radius) / outgoingLength,
+            };
+
+            return {
+                before,
+                after,
+                middle: {
+                    x: (before.x + 2 * corner.x + after.x) / 4,
+                    y: (before.y + 2 * corner.y + after.y) / 4,
+                },
+                leftControl: {
+                    x: (before.x + corner.x) / 2,
+                    y: (before.y + corner.y) / 2,
+                },
+                rightControl: {
+                    x: (corner.x + after.x) / 2,
+                    y: (corner.y + after.y) / 2,
+                },
+            };
+        });
+    }
+
+    private getRoundedRoutePath(route: RoutePoint[], corners: RouteCorner[]): string {
+        let path = `M ${route[0].x},${route[0].y}`;
+        for (const [index, corner] of corners.entries()) {
+            const point = route[index + 1];
+            path += ` L ${corner.before.x},${corner.before.y} Q ${point.x},${point.y} ${corner.after.x},${corner.after.y}`;
+        }
+
+        const last = route.at(-1)!;
+        return `${path} L ${last.x},${last.y}`;
     }
 
     private getAreaPosition(area: AreaDto): { x: number; y: number } | null {
@@ -266,6 +402,39 @@ export class WorldMap {
 
     private routeDistance(start: { x: number; y: number }, end: { x: number; y: number }): number {
         return Math.hypot(((end.x - start.x) * 4) / 3, end.y - start.y);
+    }
+
+    private getRouteLength(route: RoutePoint[], corners: RouteCorner[]): number {
+        let length = 0;
+        for (let index = 0; index < route.length - 1; index++) {
+            const previousCorner = index > 0 ? corners[index - 1] : null;
+            const nextCorner = index < corners.length ? corners[index] : null;
+            if (previousCorner) {
+                length += this.quadraticLength(
+                    previousCorner.middle,
+                    previousCorner.rightControl,
+                    previousCorner.after,
+                );
+            }
+
+            const lineStart = previousCorner?.after ?? route[index];
+            const lineEnd = nextCorner?.before ?? route[index + 1];
+            length += this.routeDistance(lineStart, lineEnd);
+
+            if (nextCorner) {
+                length += this.quadraticLength(
+                    nextCorner.before,
+                    nextCorner.leftControl,
+                    nextCorner.middle,
+                );
+            }
+        }
+
+        return length;
+    }
+
+    private routeAnimationDuration(length: number): string {
+        return `${length / ROUTE_PREVIEW_SPEED}s`;
     }
 
     private quadraticLength(
@@ -324,6 +493,7 @@ export class WorldMap {
             return;
         }
 
+        this.hasDragged = false;
         this.updateViewport(event.currentTarget as HTMLElement);
         if (!this.canPan) {
             return;
@@ -332,7 +502,15 @@ export class WorldMap {
         this.isDragging = true;
         this.pointerX = event.clientX;
         this.pointerY = event.clientY;
-        (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
+        this.dragStartX = event.clientX;
+        this.dragStartY = event.clientY;
+
+        const viewport = event.currentTarget as HTMLElement;
+        const areaTarget =
+            event.target instanceof Element ? event.target.closest('.world-map__area') : null;
+        (areaTarget instanceof HTMLElement ? areaTarget : viewport).setPointerCapture(
+            event.pointerId,
+        );
     }
 
     public drag(event: PointerEvent): void {
@@ -341,6 +519,12 @@ export class WorldMap {
         }
 
         this.updateViewport(event.currentTarget as HTMLElement);
+        if (
+            Math.hypot(event.clientX - this.dragStartX, event.clientY - this.dragStartY) >=
+            DRAG_CLICK_THRESHOLD
+        ) {
+            this.hasDragged = true;
+        }
         this.offsetX += event.clientX - this.pointerX;
         this.offsetY += event.clientY - this.pointerY;
         this.pointerX = event.clientX;
@@ -357,6 +541,11 @@ export class WorldMap {
     }
 
     public onMapClick(event: MouseEvent): void {
+        if (this.hasDragged) {
+            this.hasDragged = false;
+            return;
+        }
+
         this.updateCursorCoordinates(event);
         const coordinates = this.cursorCoordinates();
         if (coordinates) {
@@ -371,7 +560,9 @@ export class WorldMap {
             return;
         }
 
-        const clipboardText = coordinates.map(({ x, y }) => `{ x: ${x}, y: ${y} },`).join('\n        ');
+        const clipboardText = coordinates
+            .map(({ x, y }) => `{ x: ${x}, y: ${y} },`)
+            .join('\n        ');
 
         try {
             await navigator.clipboard.writeText(clipboardText);

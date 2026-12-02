@@ -6,9 +6,19 @@ import {
     TIME_FORMATS,
     TimeFormat,
 } from '../../../core/date-time-format';
+import {
+    HERO_MARKER_BACKDROP_MODES,
+    HeroMarkerBackdropMode,
+    HeroMarkerBackdropService,
+} from '../../../core/hero-marker-backdrop';
+import { HERO_MARKERS, HeroMarkerService } from '../../../core/hero-marker';
 import { I18nService } from '../../../core/i18n/i18n.service';
 import { isLanguage } from '../../../core/i18n/translations';
+import { HeroMarkerRoutePreviewService } from '../../../core/hero-marker-route-preview';
 import { PALETTES, Palette, ThemeService } from '../../../core/theme';
+import { TravelEndMarkerService } from '../../../core/travel-end-marker';
+import { TravelIntermediateMarkerService } from '../../../core/travel-intermediate-marker';
+import { OptionsSectionService } from './options-section.service';
 
 @Component({
     imports: [],
@@ -20,12 +30,27 @@ export class Options {
     public readonly i18n = inject(I18nService);
     public readonly dateTimeFormats = inject(DateTimeFormatService);
     public readonly theme = inject(ThemeService);
+    public readonly heroMarker = inject(HeroMarkerService);
+    public readonly heroMarkerBackdrop = inject(HeroMarkerBackdropService);
+    public readonly heroMarkerRoutePreview = inject(HeroMarkerRoutePreviewService);
+    public readonly travelEndMarker = inject(TravelEndMarkerService);
+    public readonly travelIntermediateMarker = inject(TravelIntermediateMarkerService);
+    public readonly optionsSections = inject(OptionsSectionService);
     public readonly languageOptions = [
         { code: 'pl', label: 'Polski' },
         { code: 'uk', label: 'Українська' },
         { code: 'en', label: 'English' },
     ] as const;
-    public openDropdown: 'theme' | 'language' | 'timeFormat' | 'dateFormat' | null = null;
+    public openDropdown:
+        | 'theme'
+        | 'language'
+        | 'timeFormat'
+        | 'dateFormat'
+        | 'heroMarker'
+        | 'heroMarkerBackdrop'
+        | 'travelEndMarker'
+        | 'travelIntermediateMarker'
+        | null = null;
 
     public get timeFormatOptions() {
         return TIME_FORMATS.map((value) => ({
@@ -79,7 +104,80 @@ export class Options {
         );
     }
 
-    public toggleDropdown(dropdown: 'theme' | 'language' | 'timeFormat' | 'dateFormat'): void {
+    public get heroMarkerOptions() {
+        return HERO_MARKERS.map((value) => ({
+            value,
+            label: value
+                .split('_')
+                .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+                .join(' '),
+            image: this.heroMarker.imagePathFor(value),
+        }));
+    }
+
+    public get selectedHeroMarkerLabel(): string {
+        return (
+            this.heroMarkerOptions.find(({ value }) => value === this.heroMarker.selectedMarker())
+                ?.label ?? ''
+        );
+    }
+
+    public get heroMarkerBackdropOptions() {
+        const labels: Record<HeroMarkerBackdropMode, string> = {
+            none: this.i18n.text.heroMarkerBackdropNone,
+            outline: this.i18n.text.heroMarkerBackdropOutline,
+            background: this.i18n.text.heroMarkerBackdropBackground,
+            'outline-background': this.i18n.text.heroMarkerBackdropOutlineBackground,
+        };
+        return HERO_MARKER_BACKDROP_MODES.map((value) => ({ value, label: labels[value] }));
+    }
+
+    public get selectedHeroMarkerBackdropLabel(): string {
+        return (
+            this.heroMarkerBackdropOptions.find(
+                ({ value }) => value === this.heroMarkerBackdrop.mode(),
+            )?.label ?? ''
+        );
+    }
+
+    public get selectedTravelEndMarkerLabel(): string {
+        return (
+            this.heroMarkerOptions.find(
+                ({ value }) => value === this.travelEndMarker.selectedMarker(),
+            )?.label ?? ''
+        );
+    }
+
+    public get travelIntermediateMarkerOptions() {
+        return [
+            {
+                value: 'none' as const,
+                label: this.i18n.text.heroMarkerBackdropNone,
+                image: '',
+            },
+            ...this.heroMarkerOptions,
+        ];
+    }
+
+    public get selectedTravelIntermediateMarkerLabel(): string {
+        return (
+            this.travelIntermediateMarkerOptions.find(
+                ({ value }) => value === this.travelIntermediateMarker.selectedMarker(),
+            )?.label ?? ''
+        );
+    }
+
+    public toggleDropdown(
+        dropdown:
+            | 'theme'
+            | 'language'
+            | 'timeFormat'
+            | 'dateFormat'
+            | 'heroMarker'
+            | 'heroMarkerBackdrop'
+            | 'travelEndMarker'
+            | 'travelIntermediateMarker',
+    ): void {
         this.openDropdown = this.openDropdown === dropdown ? null : dropdown;
     }
 
@@ -96,6 +194,38 @@ export class Options {
 
     public selectDateFormat(format: DateFormat): void {
         this.dateTimeFormats.setDateFormat(format);
+        this.openDropdown = null;
+    }
+
+    public selectHeroMarker(marker: string): void {
+        this.heroMarker.selectMarker(marker);
+        this.openDropdown = null;
+    }
+
+    public selectHeroMarkerBackdrop(mode: string): void {
+        this.heroMarkerBackdrop.selectMode(mode);
+        this.openDropdown = null;
+    }
+
+    public onHeroMarkerBackgroundTransparencyInput(event: Event): void {
+        if (event.target instanceof HTMLInputElement) {
+            this.heroMarkerBackdrop.setBackgroundTransparency(Number(event.target.value));
+        }
+    }
+
+    public onHeroMarkerRoutePreviewChange(event: Event): void {
+        if (event.target instanceof HTMLInputElement) {
+            this.heroMarkerRoutePreview.setEnabled(event.target.checked);
+        }
+    }
+
+    public selectTravelEndMarker(marker: string): void {
+        this.travelEndMarker.selectMarker(marker);
+        this.openDropdown = null;
+    }
+
+    public selectTravelIntermediateMarker(marker: string): void {
+        this.travelIntermediateMarker.selectMarker(marker);
         this.openDropdown = null;
     }
 

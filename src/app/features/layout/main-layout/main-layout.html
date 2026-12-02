@@ -22,6 +22,7 @@
             routerLinkActive="main-layout__nav-link--active"
             [routerLinkActiveOptions]="{ exact: true }"
             ariaCurrentWhenActive="page"
+            (click)="openOptions()"
         >
             {{ i18n.text.options }}</a
         >
@@ -50,14 +51,12 @@
             routerLinkActive="main-layout__nav-link--active"
             [routerLinkActiveOptions]="{ exact: true }"
             ariaCurrentWhenActive="page"
+            (click)="openOptions()"
             >{{ i18n.text.options }}</a
         >
     </aside>
 
-    <main
-        class="main-layout__content"
-        [class.main-layout__content--world-map]="isWorldMapRoute"
-    >
+    <main class="main-layout__content" [class.main-layout__content--world-map]="isWorldMapRoute">
         <router-outlet></router-outlet>
     </main>
 
@@ -89,12 +88,20 @@
                                     @for (stop of worldMapData.travelRoute(); track $index) {
                                         <li
                                             class="main-layout__route-stop"
-                                            [attr.aria-label]="stop.area.name + ': ' + routeStatusLabel(stop.status)"
-                                            [attr.aria-current]="stop.status === 'current' ? 'location' : null"
+                                            [attr.aria-label]="
+                                                stop.area.name +
+                                                ': ' +
+                                                routeStatusLabel(stop.status)
+                                            "
+                                            [attr.aria-current]="
+                                                stop.status === 'current' ? 'location' : null
+                                            "
                                         >
                                             <span
                                                 class="main-layout__route-dot"
-                                                [style.background-color]="routeDotColor(stop.status)"
+                                                [style.background-color]="
+                                                    routeDotColor(stop.status)
+                                                "
                                             ></span>
                                             <span>{{ stop.area.name }}</span>
                                             @if (stop.travelTime !== undefined) {
@@ -206,11 +213,14 @@
                     </h2>
                     @if (worldMapData.selectedPaths().length > 0) {
                         <ul class="main-layout__travel-list main-layout__travel-list--selected">
-                            @for (area of worldMapData.selectedPaths(); track $index; let index = $index) {
+                            @for (
+                                area of worldMapData.selectedPaths();
+                                track $index;
+                                let index = $index
+                            ) {
                                 <li>
                                     <span class="main-layout__selected-name">{{ area.name }}</span>
-                                    @let travelTime =
-                                        worldMapData.selectedPathTravelTimeFor(index);
+                                    @let travelTime = worldMapData.selectedPathTravelTimeFor(index);
                                     @if (travelTime !== undefined) {
                                         <span class="main-layout__travel-time">
                                             @if (travelTime === null) {
@@ -223,7 +233,9 @@
                                     <button
                                         class="main-layout__remove-path"
                                         type="button"
-                                        [attr.aria-label]="i18n.text.removeSelectedPath + ': ' + area.name"
+                                        [attr.aria-label]="
+                                            i18n.text.removeSelectedPath + ': ' + area.name
+                                        "
                                         [title]="i18n.text.removeSelectedPath"
                                         (click)="worldMapData.removeSelectedPath(index)"
                                     >
@@ -316,6 +328,36 @@
                     </button>
                 </div>
             }
+        </aside>
+    }
+
+    @if (isOptionsRoute) {
+        <aside
+            class="main-layout__side main-layout__side--right main-layout__side--options"
+            [attr.aria-label]="i18n.text.options"
+        >
+            <button
+                class="game-button main-layout__control main-layout__nav-link"
+                type="button"
+                [class.main-layout__nav-link--active]="
+                    optionsSections.selectedSection() === 'personalization'
+                "
+                [attr.aria-pressed]="optionsSections.selectedSection() === 'personalization'"
+                (click)="optionsSections.selectSection('personalization')"
+            >
+                {{ i18n.text.personalizationSectionLabel }}
+            </button>
+            <button
+                class="game-button main-layout__control main-layout__nav-link"
+                type="button"
+                [class.main-layout__nav-link--active]="
+                    optionsSections.selectedSection() === 'system'
+                "
+                [attr.aria-pressed]="optionsSections.selectedSection() === 'system'"
+                (click)="optionsSections.selectSection('system')"
+            >
+                {{ i18n.text.systemSettingsSectionLabel }}
+            </button>
         </aside>
     }
 

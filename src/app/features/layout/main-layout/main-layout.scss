@@ -77,6 +77,10 @@
     overflow: hidden;
 }
 
+.main-layout__side--options {
+    gap: var(--main-layout-control-gap);
+}
+
 .main-layout__location,
 .main-layout__travel {
     flex: 0 0 auto;

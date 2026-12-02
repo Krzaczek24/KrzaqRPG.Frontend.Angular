@@ -119,38 +119,113 @@
     stroke-width: 0.32;
 }
 
+.world-map__available-path-group {
+    opacity: 0.75;
+    transition: opacity 140ms ease;
+}
+
+.world-map__available-path-group--active {
+    opacity: 1;
+}
+
+.world-map__available-path-group--dimmed {
+    opacity: 0.25;
+}
+
+.world-map__available-path-outline,
+.world-map__available-path {
+    fill: none;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    pointer-events: none;
+    stroke-dasharray: 1.2 1.2;
+}
+
+.world-map__available-path-outline {
+    stroke: #291a12;
+    stroke-opacity: 1;
+    stroke-width: 0.72;
+}
+
+.world-map__available-path {
+    stroke: #765033;
+    stroke-opacity: 1;
+    stroke-width: 0.42;
+}
+
+.world-map__available-path-pulse-outline,
+.world-map__available-path-pulse {
+    fill: none;
+    pointer-events: none;
+    stroke-dasharray: 0.01 99.99;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    animation: world-map-available-path-pulse 2.4s linear infinite;
+}
+
+.world-map__available-path-pulse-outline {
+    stroke: #291a12;
+    stroke-width: 1.65;
+}
+
+.world-map__available-path-pulse {
+    stroke: #dfb783;
+    stroke-width: 1.25;
+}
+
+.world-map__available-path-marker-preview,
+.world-map__selected-route-marker-preview {
+    overflow: visible;
+    pointer-events: none;
+    filter: drop-shadow(0 0 0.4px #291a12) drop-shadow(0 0 1px rgb(0 0 0 / 70%));
+}
+
+@keyframes world-map-available-path-pulse {
+    from {
+        stroke-dashoffset: 0;
+    }
+
+    to {
+        stroke-dashoffset: -100;
+    }
+}
+
 .world-map__player {
     position: absolute;
     z-index: 1;
     width: 30px;
     height: 30px;
-    border: 2px solid #fff;
+    border: 0;
     border-radius: 50%;
-    background: color-mix(in srgb, #39d98a 35%, transparent);
-    box-shadow:
-        0 0 10px 4px color-mix(in srgb, #39d98a 80%, transparent),
-        0 0 26px 10px color-mix(in srgb, #39d98a 45%, transparent);
+    background: transparent;
+    box-shadow: none;
     transform: translate(-50%, -50%);
 }
 
-.world-map__player-marker {
-    position: absolute;
-    inset: 7px;
-    border-radius: 50%;
-    background: #39d98a;
-    box-shadow: 0 0 8px 2px #39d98a;
+.world-map__player--character {
+    width: 40px;
+    height: 40px;
 }
 
-.world-map__player--destination {
-    background: color-mix(in srgb, #f04444 35%, transparent);
-    box-shadow:
-        0 0 10px 4px color-mix(in srgb, #f04444 80%, transparent),
-        0 0 26px 10px color-mix(in srgb, #f04444 45%, transparent);
+.world-map__player--character.world-map__player--with-outline {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 1px;
 }
 
-.world-map__player--destination .world-map__player-marker {
-    background: #f04444;
-    box-shadow: 0 0 8px 2px #f04444;
+.world-map__player--character.world-map__player--with-background {
+    background-color: color-mix(
+        in srgb,
+        var(--color-surface-raised) var(--hero-marker-background-opacity),
+        transparent
+    );
+}
+
+.world-map__player-icon {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    filter: drop-shadow(0 1px 3px rgb(0 0 0 / 80%));
 }
 
 .world-map__area {
@@ -234,6 +309,10 @@
     visibility: visible;
 }
 
+.world-map__area--available:is(:hover, :focus-visible)::after {
+    background: color-mix(in srgb, var(--color-surface-raised) 70%, transparent);
+}
+
 .world-map__button:is(:hover, :focus-visible)::after {
     transform: translate(50%, 0);
 }
@@ -250,15 +329,6 @@
 
 .world-map__area:is(:hover, :focus-visible) {
     z-index: 20000;
-}
-
-.world-map__area--available {
-    border-color: color-mix(in srgb, var(--color-accent) 70%, #fff);
-    background: color-mix(in srgb, var(--color-accent) 15%, transparent);
-    box-shadow:
-        0 0 10px 3px color-mix(in srgb, var(--color-accent) 55%, transparent),
-        0 0 22px 8px color-mix(in srgb, var(--color-accent) 30%, transparent);
-    opacity: 0.8;
 }
 
 .world-map__area:is(:hover, :focus-visible) {
@@ -376,5 +446,13 @@
     .world-map__controls,
     .world-map__coordinates {
         justify-self: center;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .world-map__available-path-pulse-outline,
+    .world-map__available-path-pulse {
+        animation: none;
+        stroke-dashoffset: -50;
     }
 }

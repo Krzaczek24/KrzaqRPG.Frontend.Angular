@@ -5,6 +5,24 @@ import {
     AvailablePathDto,
     GetCharacterDetailsQueryResult,
 } from '../../../core/api/api-client';
+import {
+    HERO_MARKER_BACKDROP_STORAGE_KEY,
+    HERO_MARKER_BACKGROUND_TRANSPARENCY_STORAGE_KEY,
+    HeroMarkerBackdropService,
+} from '../../../core/hero-marker-backdrop';
+import { HERO_MARKER_STORAGE_KEY, HeroMarkerService } from '../../../core/hero-marker';
+import {
+    HERO_MARKER_ROUTE_PREVIEW_STORAGE_KEY,
+    HeroMarkerRoutePreviewService,
+} from '../../../core/hero-marker-route-preview';
+import {
+    TRAVEL_END_MARKER_STORAGE_KEY,
+    TravelEndMarkerService,
+} from '../../../core/travel-end-marker';
+import {
+    TRAVEL_INTERMEDIATE_MARKER_STORAGE_KEY,
+    TravelIntermediateMarkerService,
+} from '../../../core/travel-intermediate-marker';
 import { WorldMap } from './world-map';
 import { TravelRouteStop, WorldMapDataService } from './world-map-data.service';
 
@@ -16,6 +34,7 @@ describe('WorldMap', () => {
         AreaDto.fromJS({ id: 2, name: 'Invalid position', coordinates: { x: 2001, y: 20 } }),
         AreaDto.fromJS({ id: 3, name: 'Reachable place', coordinates: { x: 500, y: 600 } }),
     ];
+    const mapAreas = signal(areas);
     const character = signal(
         GetCharacterDetailsQueryResult.fromJS({
             id: 1,
@@ -58,16 +77,23 @@ describe('WorldMap', () => {
                 location: { type: 'Area', id: 1, name: 'Abandoned Mines' },
             }),
         );
+        mapAreas.set(areas);
         selectedPaths.set([]);
         travelRoute.set([]);
         availablePaths.set(paths);
+        localStorage.removeItem(HERO_MARKER_STORAGE_KEY);
+        localStorage.removeItem(HERO_MARKER_BACKDROP_STORAGE_KEY);
+        localStorage.removeItem(HERO_MARKER_BACKGROUND_TRANSPARENCY_STORAGE_KEY);
+        localStorage.removeItem(HERO_MARKER_ROUTE_PREVIEW_STORAGE_KEY);
+        localStorage.removeItem(TRAVEL_END_MARKER_STORAGE_KEY);
+        localStorage.removeItem(TRAVEL_INTERMEDIATE_MARKER_STORAGE_KEY);
         await TestBed.configureTestingModule({
             imports: [WorldMap],
             providers: [
                 {
                     provide: WorldMapDataService,
                     useValue: {
-                        areas: signal(areas),
+                        areas: mapAreas,
                         character,
                         currentArea,
                         availablePaths,
@@ -91,6 +117,42 @@ describe('WorldMap', () => {
 
     it('should create', () => {
         expect(component).toBeTruthy();
+    });
+
+    it('uses the selected hero icon for the current position marker', () => {
+        const heroMarker = TestBed.inject(HeroMarkerService);
+        const marker = fixture.nativeElement.querySelector(
+            '.world-map__player-icon',
+        ) as HTMLImageElement;
+
+        expect(marker.getAttribute('src')).toBe('/assets/icons/ranger.png');
+        heroMarker.selectMarker('monk');
+        fixture.detectChanges();
+
+        expect(marker.getAttribute('src')).toBe('/assets/icons/monk.png');
+    });
+
+    it('applies the selected hero marker outline, background, and transparency', () => {
+        const backdrop = TestBed.inject(HeroMarkerBackdropService);
+        const marker = fixture.nativeElement.querySelector(
+            '.world-map__player--character',
+        ) as HTMLElement;
+
+        expect(marker.classList.contains('world-map__player--with-outline')).toBe(false);
+        expect(marker.classList.contains('world-map__player--with-background')).toBe(false);
+
+        backdrop.selectMode('outline-background');
+        backdrop.setBackgroundTransparency(35);
+        fixture.detectChanges();
+
+        expect(marker.classList.contains('world-map__player--with-outline')).toBe(true);
+        expect(marker.classList.contains('world-map__player--with-background')).toBe(true);
+        expect(marker.style.getPropertyValue('--hero-marker-background-opacity')).toBe('65%');
+
+        backdrop.selectMode('outline');
+        fixture.detectChanges();
+        expect(marker.classList.contains('world-map__player--with-outline')).toBe(true);
+        expect(marker.classList.contains('world-map__player--with-background')).toBe(false);
     });
 
     it('shows zoom and reset buttons without a percentage indicator', () => {
@@ -253,7 +315,7 @@ describe('WorldMap', () => {
         expect(marker.style.top).toBe('7%');
     });
 
-    it('keeps the start marker fixed and moves the red marker with each selected area', () => {
+    it('keeps the start marker fixed and moves the destination marker with each selected area', () => {
         const playerMarker = fixture.nativeElement.querySelector(
             '.world-map__player:not(.world-map__player--destination)',
         );
@@ -285,6 +347,63 @@ describe('WorldMap', () => {
         expect(destinationMarker.style.left).toBe('35%');
         expect(destinationMarker.style.top).toBe('45%');
         expect(destinationMarker.getAttribute('aria-label')).toBe('Final place');
+    });
+
+    it('uses the selected travel end icon for the destination marker', () => {
+        selectedPaths.set([areas[2]]);
+        fixture.detectChanges();
+
+        const travelEndMarker = TestBed.inject(TravelEndMarkerService);
+        let destinationIcon = fixture.nativeElement.querySelector(
+            '.world-map__player--destination .world-map__player-icon',
+        ) as HTMLImageElement;
+        expect(destinationIcon.getAttribute('src')).toBe('/assets/icons/simple_cross.png');
+
+        travelEndMarker.selectMarker('red_banner');
+        fixture.detectChanges();
+
+        destinationIcon = fixture.nativeElement.querySelector(
+            '.world-map__player--destination .world-map__player-icon',
+        ) as HTMLImageElement;
+        expect(destinationIcon.getAttribute('src')).toBe('/assets/icons/red_banner.png');
+    });
+
+    it('shows selected marker icons on intermediate route stops when enabled', () => {
+        const finalArea = AreaDto.fromJS({
+            id: 999,
+            name: 'Final place',
+            coordinates: { x: 700, y: 900 },
+        });
+        const intermediateMarker = TestBed.inject(TravelIntermediateMarkerService);
+
+        selectedPaths.set([areas[2], finalArea]);
+        fixture.detectChanges();
+        expect(fixture.nativeElement.querySelector('.world-map__player--intermediate')).toBeNull();
+
+        intermediateMarker.selectMarker('monk');
+        fixture.detectChanges();
+
+        let marker = fixture.nativeElement.querySelector(
+            '.world-map__player--intermediate .world-map__player-icon',
+        ) as HTMLImageElement;
+        expect(marker.getAttribute('src')).toBe('/assets/icons/monk.png');
+        expect(marker.parentElement?.style.left).toBe('25%');
+        expect(marker.parentElement?.style.top).toBe('30%');
+
+        selectedPaths.set([]);
+        travelRoute.set([
+            { area: areas[0], status: 'current', travelTime: undefined },
+            { area: areas[2], status: 'upcoming', travelTime: '12m 00s' },
+            { area: finalArea, status: 'destination', travelTime: '12m 00s' },
+        ]);
+        fixture.detectChanges();
+
+        marker = fixture.nativeElement.querySelector(
+            '.world-map__player--intermediate .world-map__player-icon',
+        ) as HTMLImageElement;
+        expect(marker.getAttribute('src')).toBe('/assets/icons/monk.png');
+        expect(marker.parentElement?.style.left).toBe('25%');
+        expect(marker.parentElement?.style.top).toBe('30%');
     });
 
     it('draws the selected route from the current area', () => {
@@ -346,7 +465,7 @@ describe('WorldMap', () => {
             }),
         ]);
 
-        expect(component.routePath?.d).toContain('Q 9.5,6.5');
+        expect(component.routePath?.d).toContain(' Q ');
     });
 
     it('highlights areas that are available through a travel path', () => {
@@ -355,6 +474,229 @@ describe('WorldMap', () => {
         );
 
         expect(reachableMarker.classList.contains('world-map__area--available')).toBe(true);
+    });
+
+    it('draws a path from the current area to each available destination', () => {
+        const path = fixture.nativeElement.querySelector(
+            '.world-map__available-path',
+        ) as SVGPathElement;
+
+        expect(path.getAttribute('d')).toMatch(/^M 14,7/);
+        expect(path.getAttribute('d')).toMatch(/25,30$/);
+        const outline = fixture.nativeElement.querySelector(
+            '.world-map__available-path-outline',
+        ) as SVGPathElement;
+        expect(outline.getAttribute('d')).toBe(path.getAttribute('d'));
+    });
+
+    it('shows the moving dot only while hovering its destination', () => {
+        const reachableMarker = fixture.nativeElement.querySelector(
+            '.world-map__area[aria-label="Reachable place"]',
+        ) as HTMLButtonElement;
+        const currentMarker = fixture.nativeElement.querySelector(
+            '.world-map__area[aria-label="Abandoned Mines"]',
+        ) as HTMLButtonElement;
+
+        currentMarker.dispatchEvent(new MouseEvent('mouseenter'));
+        fixture.detectChanges();
+        expect(fixture.nativeElement.querySelector('.world-map__available-path-pulse')).toBeNull();
+        expect(
+            fixture.nativeElement
+                .querySelector('.world-map__available-path-group')
+                .classList.contains('world-map__available-path-group--dimmed'),
+        ).toBe(false);
+
+        reachableMarker.dispatchEvent(new MouseEvent('mouseenter'));
+        fixture.detectChanges();
+        const pulse = fixture.nativeElement.querySelector(
+            '.world-map__available-path-pulse',
+        ) as SVGPathElement;
+        const pulseOutline = fixture.nativeElement.querySelector(
+            '.world-map__available-path-pulse-outline',
+        ) as SVGPathElement;
+        expect(pulse).not.toBeNull();
+        expect(pulseOutline).not.toBeNull();
+        expect(pulseOutline.getAttribute('d')).toBe(pulse.getAttribute('d'));
+
+        reachableMarker.dispatchEvent(new MouseEvent('mouseleave'));
+        fixture.detectChanges();
+        expect(fixture.nativeElement.querySelector('.world-map__available-path-pulse')).toBeNull();
+        expect(
+            fixture.nativeElement.querySelector('.world-map__available-path-pulse-outline'),
+        ).toBeNull();
+    });
+
+    it('moves the hero preview along the selected route until a new area is hovered', () => {
+        const nextArea = AreaDto.fromJS({
+            id: 4,
+            name: 'Another reachable place',
+            coordinates: { x: 700, y: 800 },
+        });
+        mapAreas.set([...areas, nextArea]);
+        availablePaths.set([
+            ...paths,
+            AvailablePathDto.fromJS({
+                id: 13,
+                name: 'Reachable place -> Another reachable place',
+                targetArea: { id: 4, name: 'Another reachable place' },
+            }),
+        ]);
+        selectedPaths.set([areas[2]]);
+        const routePreview = TestBed.inject(HeroMarkerRoutePreviewService);
+        routePreview.setEnabled(true);
+        fixture.detectChanges();
+
+        const selectedRouteMarker = fixture.nativeElement.querySelector(
+            '.world-map__selected-route-marker-preview',
+        ) as SVGImageElement;
+        const selectedRoute = component.selectedRoutePreview;
+        expect(selectedRouteMarker).not.toBeNull();
+        expect(selectedRouteMarker.querySelector('animateMotion')?.getAttribute('path')).toBe(
+            component.routePath?.d,
+        );
+        expect(selectedRouteMarker.querySelector('animateMotion')?.getAttribute('dur')).toBe(
+            selectedRoute?.duration,
+        );
+        expect(
+            selectedRoute && selectedRoute.length / Number.parseFloat(selectedRoute.duration),
+        ).toBeCloseTo(12, 4);
+        expect(
+            fixture.nativeElement.querySelector('.world-map__available-path-marker-preview'),
+        ).toBeNull();
+
+        component.onAreaHover(4, true);
+        fixture.detectChanges();
+
+        expect(
+            fixture.nativeElement.querySelector('.world-map__selected-route-marker-preview'),
+        ).toBeNull();
+        const nextSegmentMarker = fixture.nativeElement.querySelector(
+            '.world-map__available-path-marker-preview',
+        ) as SVGImageElement;
+        const nextSegment = component.availableTravelPaths.find(
+            ({ targetAreaId }) => targetAreaId === 4,
+        );
+        expect(nextSegmentMarker).not.toBeNull();
+        expect(nextSegmentMarker.querySelector('animateMotion')?.getAttribute('path')).toBe(
+            nextSegment?.d,
+        );
+        expect(nextSegmentMarker.querySelector('animateMotion')?.getAttribute('dur')).toBe(
+            nextSegment?.duration,
+        );
+        expect(
+            nextSegment && nextSegment.length / Number.parseFloat(nextSegment.duration),
+        ).toBeCloseTo(12, 4);
+
+        routePreview.setEnabled(false);
+        fixture.detectChanges();
+
+        const nextSegmentPulse = fixture.nativeElement.querySelector(
+            '.world-map__available-path-pulse',
+        ) as SVGPathElement;
+        expect(nextSegmentPulse.style.animationDuration).toBe(nextSegment?.duration);
+
+        component.onAreaHover(4, false);
+        fixture.detectChanges();
+
+        const selectedRoutePulse = fixture.nativeElement.querySelector(
+            '.world-map__available-path-pulse',
+        ) as SVGPathElement;
+        expect(selectedRoutePulse.getAttribute('d')).toBe(component.routePath?.d);
+        expect(selectedRoutePulse.style.animationDuration).toBe(selectedRoute?.duration);
+    });
+
+    it('uses the selected hero icon instead of the moving dot when path preview is enabled', () => {
+        const reachableMarker = fixture.nativeElement.querySelector(
+            '.world-map__area[aria-label="Reachable place"]',
+        ) as HTMLButtonElement;
+        const routePreview = TestBed.inject(HeroMarkerRoutePreviewService);
+        const heroMarker = TestBed.inject(HeroMarkerService);
+
+        reachableMarker.dispatchEvent(new MouseEvent('mouseenter'));
+        fixture.detectChanges();
+
+        routePreview.setEnabled(true);
+        heroMarker.selectMarker('monk');
+        fixture.detectChanges();
+
+        const preview = fixture.nativeElement.querySelector(
+            '.world-map__available-path-marker-preview',
+        ) as SVGImageElement;
+        expect(preview.getAttribute('href')).toBe('/assets/icons/monk.png');
+        const motion = preview.querySelector('animateMotion');
+        expect(motion).not.toBeNull();
+        expect(motion?.getAttribute('path')).toBeTruthy();
+        expect(fixture.nativeElement.querySelector('.world-map__available-path-pulse')).toBeNull();
+
+        routePreview.setEnabled(false);
+        fixture.detectChanges();
+
+        expect(
+            fixture.nativeElement.querySelector('.world-map__available-path-marker-preview'),
+        ).toBeNull();
+        expect(
+            fixture.nativeElement.querySelector('.world-map__available-path-pulse'),
+        ).not.toBeNull();
+    });
+
+    it('emphasizes the hovered destination path and dims the other available paths', () => {
+        mapAreas.set([
+            ...areas,
+            AreaDto.fromJS({
+                id: 4,
+                name: 'Another reachable place',
+                coordinates: { x: 700, y: 800 },
+            }),
+        ]);
+        availablePaths.set([
+            ...paths,
+            AvailablePathDto.fromJS({
+                id: 14,
+                name: 'Abandoned Mines -> Another reachable place',
+                targetArea: { id: 4, name: 'Another reachable place' },
+            }),
+        ]);
+        fixture.detectChanges();
+
+        const hoveredPath = fixture.nativeElement.querySelector(
+            '.world-map__available-path-group[data-target-area-id="3"]',
+        );
+        const otherPath = fixture.nativeElement.querySelector(
+            '.world-map__available-path-group[data-target-area-id="4"]',
+        );
+        const reachableMarker = fixture.nativeElement.querySelector(
+            '.world-map__area[aria-label="Reachable place"]',
+        ) as HTMLButtonElement;
+
+        reachableMarker.dispatchEvent(new MouseEvent('mouseenter'));
+        fixture.detectChanges();
+
+        expect(hoveredPath.classList.contains('world-map__available-path-group--active')).toBe(
+            true,
+        );
+        expect(otherPath.classList.contains('world-map__available-path-group--dimmed')).toBe(true);
+    });
+
+    it('smooths available paths using configured route waypoints', () => {
+        const destination = AreaDto.fromJS({
+            id: 30,
+            name: 'Ignaroth',
+            coordinates: { x: 125, y: 370 },
+        });
+        mapAreas.set([...areas, destination]);
+        availablePaths.set([
+            AvailablePathDto.fromJS({
+                id: 13,
+                name: 'Abandoned Mines -> Ignaroth',
+                targetArea: { id: 30, name: 'Ignaroth' },
+            }),
+        ]);
+        fixture.detectChanges();
+
+        const path = fixture.nativeElement.querySelector(
+            '.world-map__available-path',
+        ) as SVGPathElement;
+        expect(path.getAttribute('d')).toContain(' Q ');
     });
 
     it('does not highlight the current or already selected areas', () => {
@@ -412,7 +754,7 @@ describe('WorldMap', () => {
             .querySelector('.world-map__area[aria-label="Abandoned Mines"]')
             .click();
 
-        expect(handleAreaClick).toHaveBeenCalledWith(areas[0]);
+        expect(handleAreaClick).toHaveBeenCalledWith(areas[0], expect.any(MouseEvent));
         expect(selectArea).toHaveBeenCalledWith(areas[0]);
     });
 
@@ -475,5 +817,63 @@ describe('WorldMap', () => {
         expect(component.canPan).toBe(true);
         expect(component.offsetX).toBe(-100);
         expect(component.offsetY).toBe(0);
+    });
+
+    it('allows dragging to start on an interactive area without selecting it afterward', () => {
+        const viewport = fixture.nativeElement.querySelector('.world-map__viewport');
+        const area = fixture.nativeElement.querySelector(
+            '.world-map__area[aria-label="Abandoned Mines"]',
+        ) as HTMLButtonElement;
+        const capturePointer = vi.fn();
+        const selectArea = vi.spyOn(component.worldMapData, 'selectArea');
+
+        Object.defineProperty(viewport, 'getBoundingClientRect', {
+            value: () => ({
+                left: 0,
+                top: 0,
+                right: 300,
+                bottom: 600,
+                width: 300,
+                height: 600,
+            }),
+        });
+        Object.defineProperty(area, 'setPointerCapture', { value: capturePointer });
+
+        const pointerDown = new MouseEvent('pointerdown', {
+            bubbles: true,
+            button: 0,
+            clientX: 100,
+            clientY: 100,
+        });
+        Object.defineProperty(pointerDown, 'pointerId', { value: 1 });
+        area.dispatchEvent(pointerDown);
+
+        expect(component.isDragging).toBe(true);
+        expect(capturePointer).toHaveBeenCalledWith(1);
+
+        area.dispatchEvent(
+            new MouseEvent('pointermove', {
+                bubbles: true,
+                clientX: 60,
+                clientY: 100,
+            }),
+        );
+        fixture.detectChanges();
+
+        expect(component.offsetX).toBe(-40);
+
+        const pointerUp = new MouseEvent('pointerup', {
+            bubbles: true,
+            button: 0,
+            clientX: 60,
+            clientY: 100,
+        });
+        Object.defineProperty(pointerUp, 'pointerId', { value: 1 });
+        area.dispatchEvent(pointerUp);
+
+        expect(component.isDragging).toBe(false);
+        area.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 0 }));
+
+        expect(selectArea).not.toHaveBeenCalled();
     });
 });

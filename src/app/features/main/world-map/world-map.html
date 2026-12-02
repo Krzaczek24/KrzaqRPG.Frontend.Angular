@@ -92,57 +92,193 @@
                         draggable="false"
                     />
                     <div class="world-map__overlay">
-                        @if (routePath; as path) {
+                        @if (routePath || availableTravelPaths.length > 0) {
                             <svg
                                 class="world-map__route"
                                 viewBox="0 0 100 100"
                                 preserveAspectRatio="none"
                                 aria-hidden="true"
                             >
-                                <defs>
-                                    @for (segment of path.segments; track segment.id) {
-                                        <linearGradient
-                                            [attr.id]="'world-map-route-gradient-' + segment.id"
-                                            gradientUnits="userSpaceOnUse"
-                                            [attr.x1]="segment.start.x"
-                                            [attr.y1]="segment.start.y"
-                                            [attr.x2]="segment.end.x"
-                                            [attr.y2]="segment.end.y"
-                                        >
-                                            <stop
-                                                offset="0%"
-                                                [attr.stop-color]="segment.startColor"
-                                            />
-                                            <stop
-                                                offset="100%"
-                                                [attr.stop-color]="segment.endColor"
-                                            />
-                                        </linearGradient>
-                                    }
-                                </defs>
-                                <path class="world-map__route-outline" [attr.d]="path.d" />
-                                @for (segment of path.segments; track segment.id) {
-                                    <path
-                                        class="world-map__route-line"
-                                        [attr.d]="segment.d"
-                                        [style.stroke]="
-                                            'url(#world-map-route-gradient-' + segment.id + ')'
+                                @if (routePath; as path) {
+                                    <defs>
+                                        @for (segment of path.segments; track segment.id) {
+                                            <linearGradient
+                                                [attr.id]="'world-map-route-gradient-' + segment.id"
+                                                gradientUnits="userSpaceOnUse"
+                                                [attr.x1]="segment.start.x"
+                                                [attr.y1]="segment.start.y"
+                                                [attr.x2]="segment.end.x"
+                                                [attr.y2]="segment.end.y"
+                                            >
+                                                <stop
+                                                    offset="0%"
+                                                    [attr.stop-color]="segment.startColor"
+                                                />
+                                                <stop
+                                                    offset="100%"
+                                                    [attr.stop-color]="segment.endColor"
+                                                />
+                                            </linearGradient>
+                                        }
+                                    </defs>
+                                }
+                                @for (
+                                    availablePath of availableTravelPaths;
+                                    track availablePath.id
+                                ) {
+                                    <g
+                                        class="world-map__available-path-group"
+                                        [class.world-map__available-path-group--active]="
+                                            hoveredAreaId() === availablePath.targetAreaId
                                         "
-                                    />
+                                        [class.world-map__available-path-group--dimmed]="
+                                            hoveredAreaId() !== null &&
+                                            hoveredAreaId() !== availablePath.targetAreaId
+                                        "
+                                        [attr.data-target-area-id]="availablePath.targetAreaId"
+                                    >
+                                        <path
+                                            class="world-map__available-path-outline"
+                                            [attr.d]="availablePath.d"
+                                        />
+                                        <path
+                                            class="world-map__available-path"
+                                            [attr.d]="availablePath.d"
+                                        />
+                                    </g>
+                                }
+                                @if (routePath; as path) {
+                                    <path class="world-map__route-outline" [attr.d]="path.d" />
+                                    @for (segment of path.segments; track segment.id) {
+                                        <path
+                                            class="world-map__route-line"
+                                            [attr.d]="segment.d"
+                                            [style.stroke]="
+                                                'url(#world-map-route-gradient-' + segment.id + ')'
+                                            "
+                                        />
+                                    }
+                                }
+                                @for (
+                                    availablePath of availableTravelPaths;
+                                    track availablePath.id
+                                ) {
+                                    @if (hoveredAreaId() === availablePath.targetAreaId) {
+                                        @if (heroMarkerRoutePreview.enabled()) {
+                                            <image
+                                                class="world-map__available-path-marker-preview"
+                                                [attr.href]="heroMarker.selectedMarkerImage"
+                                                x="-1.2"
+                                                y="-1.2"
+                                                width="2.4"
+                                                height="2.4"
+                                                preserveAspectRatio="xMidYMid meet"
+                                            >
+                                                <animateMotion
+                                                    [attr.path]="availablePath.d"
+                                                    [attr.dur]="availablePath.duration"
+                                                    repeatCount="indefinite"
+                                                />
+                                            </image>
+                                        } @else {
+                                            <path
+                                                class="world-map__available-path-pulse-outline"
+                                                [attr.d]="availablePath.d"
+                                                [style.animation-duration]="availablePath.duration"
+                                                pathLength="100"
+                                            />
+                                            <path
+                                                class="world-map__available-path-pulse"
+                                                [attr.d]="availablePath.d"
+                                                [style.animation-duration]="availablePath.duration"
+                                                pathLength="100"
+                                            />
+                                        }
+                                    }
+                                }
+                                @if (
+                                    hoveredAreaId() === null && selectedRoutePreview;
+                                    as previewPath
+                                ) {
+                                    @if (heroMarkerRoutePreview.enabled()) {
+                                        <image
+                                            class="world-map__selected-route-marker-preview"
+                                            [attr.href]="heroMarker.selectedMarkerImage"
+                                            x="-1.2"
+                                            y="-1.2"
+                                            width="2.4"
+                                            height="2.4"
+                                            preserveAspectRatio="xMidYMid meet"
+                                        >
+                                            <animateMotion
+                                                [attr.path]="previewPath.d"
+                                                [attr.dur]="previewPath.duration"
+                                                repeatCount="indefinite"
+                                            />
+                                        </image>
+                                    } @else {
+                                        <path
+                                            class="world-map__available-path-pulse-outline"
+                                            [attr.d]="previewPath.d"
+                                            [style.animation-duration]="previewPath.duration"
+                                            pathLength="100"
+                                        />
+                                        <path
+                                            class="world-map__available-path-pulse"
+                                            [attr.d]="previewPath.d"
+                                            [style.animation-duration]="previewPath.duration"
+                                            pathLength="100"
+                                        />
+                                    }
                                 }
                             </svg>
                         }
                         @if (playerPosition; as player) {
                             <div
-                                class="world-map__player"
+                                class="world-map__player world-map__player--character"
+                                [class.world-map__player--with-outline]="
+                                    heroMarkerBackdrop.hasOutline
+                                "
+                                [class.world-map__player--with-background]="
+                                    heroMarkerBackdrop.hasBackground
+                                "
+                                [style.--hero-marker-background-opacity]="
+                                    100 - heroMarkerBackdrop.backgroundTransparency() + '%'
+                                "
                                 [style.left.%]="player.x"
                                 [style.top.%]="player.y"
                                 [attr.aria-label]="player.name"
                                 [title]="player.name"
                                 role="img"
                             >
-                                <span class="world-map__player-marker" aria-hidden="true"></span>
+                                <img
+                                    class="world-map__player-icon"
+                                    [src]="heroMarker.selectedMarkerImage"
+                                    alt=""
+                                    aria-hidden="true"
+                                    draggable="false"
+                                />
                             </div>
+                        }
+                        @if (travelIntermediateMarker.selectedMarkerImage; as markerImage) {
+                            @for (position of intermediatePositions; track position.id) {
+                                <div
+                                    class="world-map__player world-map__player--intermediate"
+                                    [style.left.%]="position.x"
+                                    [style.top.%]="position.y"
+                                    [attr.aria-label]="position.name"
+                                    [title]="position.name"
+                                    role="img"
+                                >
+                                    <img
+                                        class="world-map__player-icon"
+                                        [src]="markerImage"
+                                        alt=""
+                                        aria-hidden="true"
+                                        draggable="false"
+                                    />
+                                </div>
+                            }
                         }
                         @if (destinationPosition; as destination) {
                             <div
@@ -153,7 +289,13 @@
                                 [title]="destination.name"
                                 role="img"
                             >
-                                <span class="world-map__player-marker" aria-hidden="true"></span>
+                                <img
+                                    class="world-map__player-icon"
+                                    [src]="travelEndMarker.selectedMarkerImage"
+                                    alt=""
+                                    aria-hidden="true"
+                                    draggable="false"
+                                />
                             </div>
                         }
                         @for (position of positionedAreas; track position.area.id) {
@@ -181,8 +323,9 @@
                                 [style.top.%]="position.y"
                                 [attr.aria-label]="position.area.name"
                                 [attr.data-tooltip]="position.area.name"
-                                (pointerdown)="$event.stopPropagation()"
-                                (click)="onAreaClick(position.area)"
+                                (mouseenter)="onAreaHover(position.area.id, true)"
+                                (mouseleave)="onAreaHover(position.area.id, false)"
+                                (click)="onAreaClick(position.area, $event)"
                             ></button>
                         }
                     </div>

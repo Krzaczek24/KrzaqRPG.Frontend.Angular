@@ -22,6 +22,7 @@ import { PALETTE_STORAGE_KEY, ThemeService } from '../../../core/theme';
 import { I18nService } from '../../../core/i18n/i18n.service';
 import { MainLayout } from './main-layout';
 import { Options } from '../../main/options/options';
+import { OptionsSectionService } from '../../main/options/options-section.service';
 import { WorldMapDataService } from '../../main/world-map/world-map-data.service';
 
 @Component({ template: '' })
@@ -58,8 +59,7 @@ describe('MainLayout', () => {
             pathIds,
             paths: [],
             totalDistance: 0,
-            totalTravelTime:
-                pathIds.length === 1 ? '00:12:03.6000000' : '00:24:07.2000000',
+            totalTravelTime: pathIds.length === 1 ? '00:12:03.6000000' : '00:24:07.2000000',
         }),
     );
     const beginTravel = vi.fn(() => of({ id: 501 }));
@@ -188,6 +188,55 @@ describe('MainLayout', () => {
         expect(links[5].classList.contains('main-layout__nav-link--active')).toBe(true);
     });
 
+    it('shows and switches options sections from the right panel', async () => {
+        const router = TestBed.inject(Router);
+        const optionsSections = TestBed.inject(OptionsSectionService);
+        await router.navigateByUrl('/options');
+        fixture.detectChanges();
+
+        const rightPanel = fixture.nativeElement.querySelector('.main-layout__side--right');
+        const sectionButtons = rightPanel.querySelectorAll('button.main-layout__nav-link');
+        expect(sectionButtons).toHaveLength(2);
+        expect(sectionButtons[0].textContent.trim()).toBe(
+            component.i18n.text.personalizationSectionLabel,
+        );
+        expect(sectionButtons[1].textContent.trim()).toBe(
+            component.i18n.text.systemSettingsSectionLabel,
+        );
+        expect(sectionButtons[0].classList.contains('main-layout__control')).toBe(true);
+        expect(sectionButtons[0].classList.contains('main-layout__nav-link--active')).toBe(true);
+        expect(sectionButtons[0].getAttribute('aria-pressed')).toBe('true');
+        expect(sectionButtons[1].getAttribute('aria-pressed')).toBe('false');
+        expect(fixture.nativeElement.querySelector('.hero-marker-picker')).not.toBeNull();
+        expect(fixture.nativeElement.querySelector('.palette-picker')).toBeNull();
+
+        sectionButtons[1].click();
+        fixture.detectChanges();
+        expect(optionsSections.selectedSection()).toBe('system');
+        expect(sectionButtons[1].classList.contains('main-layout__nav-link--active')).toBe(true);
+        expect(sectionButtons[0].getAttribute('aria-pressed')).toBe('false');
+        expect(sectionButtons[1].getAttribute('aria-pressed')).toBe('true');
+        expect(fixture.nativeElement.querySelector('.palette-picker')).not.toBeNull();
+        expect(fixture.nativeElement.querySelector('.hero-marker-picker')).toBeNull();
+
+        await router.navigateByUrl('/inventory');
+        fixture.detectChanges();
+        fixture.nativeElement
+            .querySelector('.main-layout__side:not(.main-layout__side--right) a[href="/options"]')
+            .click();
+        await fixture.whenStable();
+        fixture.detectChanges();
+
+        expect(optionsSections.selectedSection()).toBe('personalization');
+        expect(
+            fixture.nativeElement
+                .querySelector('.main-layout__side--right .main-layout__nav-link')
+                .getAttribute('aria-pressed'),
+        ).toBe('true');
+        expect(fixture.nativeElement.querySelector('.hero-marker-picker')).not.toBeNull();
+        expect(fixture.nativeElement.querySelector('.palette-picker')).toBeNull();
+    });
+
     it('should show the travel panel only on the world map and use the shared area action', async () => {
         const router = TestBed.inject(Router);
         await router.navigateByUrl('/inventory');
@@ -202,7 +251,11 @@ describe('MainLayout', () => {
 
         await router.navigateByUrl('/options');
         fixture.detectChanges();
-        expect(fixture.nativeElement.querySelector('.main-layout__side--right')).toBeNull();
+        expect(
+            fixture.nativeElement
+                .querySelector('.main-layout__side--right')
+                .querySelectorAll('button.main-layout__nav-link'),
+        ).toHaveLength(2);
         expect(leftPanel.querySelectorAll('.main-layout__nav-link')).toHaveLength(3);
 
         await router.navigateByUrl('/world-map');
@@ -223,10 +276,8 @@ describe('MainLayout', () => {
             'Faramh',
         );
         expect(
-            Array.from(
-                destinations,
-                (button: Element) =>
-                    button.querySelector('.main-layout__travel-name')?.textContent?.trim(),
+            Array.from(destinations, (button: Element) =>
+                button.querySelector('.main-layout__travel-name')?.textContent?.trim(),
             ),
         ).toEqual(['Faramh Canals', 'Faramh Grassland']);
         expect(getAreaAvailablePaths).toHaveBeenCalledWith(12);
@@ -253,15 +304,14 @@ describe('MainLayout', () => {
                 .querySelector('.main-layout__selected .main-layout__travel-time')
                 .textContent.trim(),
         ).toBe('+ 12m 03s');
-        expect(rightPanel.querySelectorAll('.main-layout__selected .main-layout__travel-button'))
-            .toHaveLength(0);
+        expect(
+            rightPanel.querySelectorAll('.main-layout__selected .main-layout__travel-button'),
+        ).toHaveLength(0);
 
         destinations = rightPanel.querySelectorAll('.main-layout__travel-button');
         expect(
-            Array.from(
-                destinations,
-                (button: Element) =>
-                    button.querySelector('.main-layout__travel-name')?.textContent?.trim(),
+            Array.from(destinations, (button: Element) =>
+                button.querySelector('.main-layout__travel-name')?.textContent?.trim(),
             ),
         ).toEqual(['Faramh Grassland']);
         expect(destinations[0].querySelector('.main-layout__travel-time').textContent.trim()).toBe(
@@ -288,9 +338,9 @@ describe('MainLayout', () => {
         expect(rightPanel.querySelector('.main-layout__travel-summary').textContent).toContain(
             'Łączny czas podróży',
         );
-        expect(rightPanel.querySelector('.main-layout__travel-summary-time').textContent.trim()).toBe(
-            '24m 07s',
-        );
+        expect(
+            rightPanel.querySelector('.main-layout__travel-summary-time').textContent.trim(),
+        ).toBe('24m 07s');
         expect(beginTravelButton.querySelector('.main-layout__travel-summary-time')).toBeNull();
         const availablePathCallsBeforeBegin = getAreaAvailablePaths.mock.calls.length;
         beginTravelButton.dispatchEvent(new MouseEvent('click', { bubbles: true }));
@@ -311,7 +361,9 @@ describe('MainLayout', () => {
         ).toBeNull();
         expect(rightPanel.querySelector('.main-layout__cancel-travel-trigger')).not.toBeNull();
         const routeScroll = rightPanel.querySelector('.main-layout__route-scroll');
-        expect(routeScroll.contains(rightPanel.querySelector('#active-travel-heading'))).toBe(false);
+        expect(routeScroll.contains(rightPanel.querySelector('#active-travel-heading'))).toBe(
+            false,
+        );
         expect(routeScroll.contains(rightPanel.querySelector('.main-layout__travel-start'))).toBe(
             false,
         );
@@ -319,16 +371,17 @@ describe('MainLayout', () => {
             false,
         );
         expect(routeScroll.children).toHaveLength(1);
-        expect(routeScroll.firstElementChild.classList.contains('main-layout__route-timeline')).toBe(
-            true,
-        );
+        expect(
+            routeScroll.firstElementChild.classList.contains('main-layout__route-timeline'),
+        ).toBe(true);
         expect(
             getComputedStyle(rightPanel.querySelector('.main-layout__active-travel')).overflowY,
         ).toBe('visible');
         expect(getComputedStyle(routeScroll).overflow).toBe('auto');
         expect(
-            Array.from(rightPanel.querySelectorAll('.main-layout__route-stop > span:nth-child(2)'), (area: Element) =>
-                area.textContent?.trim(),
+            Array.from(
+                rightPanel.querySelectorAll('.main-layout__route-stop > span:nth-child(2)'),
+                (area: Element) => area.textContent?.trim(),
             ),
         ).toEqual(['Faramh', 'Faramh Canals', 'Faramh Grassland']);
         expect(
@@ -345,15 +398,16 @@ describe('MainLayout', () => {
                 (time: Element) => time.textContent.trim(),
             ),
         ).toEqual(['12m 03s', '12m 03s']);
-        expect(rightPanel.querySelector('.main-layout__travel-start time').textContent.trim()).toContain(
-            '2026',
-        );
+        expect(
+            rightPanel.querySelector('.main-layout__travel-start time').textContent.trim(),
+        ).toContain('2026');
         const travelEnd = rightPanel.querySelector('.main-layout__travel-end time');
         expect(travelEnd.getAttribute('datetime')).toBe('2026-12-02T10:24:07.200Z');
         expect(
             rightPanel
                 .querySelector('.main-layout__route-timeline')
-                .compareDocumentPosition(travelEnd.parentElement) & Node.DOCUMENT_POSITION_FOLLOWING,
+                .compareDocumentPosition(travelEnd.parentElement) &
+                Node.DOCUMENT_POSITION_FOLLOWING,
         ).toBeTruthy();
         expect(getComputedStyle(travelEnd.parentElement).marginTop).toBe('2px');
     });
@@ -434,9 +488,7 @@ describe('MainLayout', () => {
         const cancelButton = rightPanel.querySelector(
             '.main-layout__cancel-travel-trigger',
         ) as HTMLButtonElement;
-        const dialog = rightPanel.querySelector(
-            '.main-layout__cancel-dialog',
-        ) as HTMLDialogElement;
+        const dialog = rightPanel.querySelector('.main-layout__cancel-dialog') as HTMLDialogElement;
         expect(dialog.querySelector('.main-layout__cancel-dialog-header h2')).toBeTruthy();
         expect(dialog.querySelector('.main-layout__cancel-dialog-message p')).toBeTruthy();
         expect(
@@ -459,9 +511,7 @@ describe('MainLayout', () => {
         expect(cancelTravel).not.toHaveBeenCalled();
 
         cancelButton.click();
-        (
-            dialog.querySelector('.main-layout__cancel-travel-confirm') as HTMLButtonElement
-        ).click();
+        (dialog.querySelector('.main-layout__cancel-travel-confirm') as HTMLButtonElement).click();
         await fixture.whenStable();
         fixture.detectChanges();
 
@@ -545,6 +595,7 @@ describe('MainLayout', () => {
     });
 
     it('should change and persist the selected theme', async () => {
+        TestBed.inject(OptionsSectionService).selectSection('system');
         const router = TestBed.inject(Router);
         await router.navigateByUrl('/options');
         fixture.detectChanges();

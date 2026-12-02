@@ -8,6 +8,7 @@ import { I18nService } from '../../../core/i18n/i18n.service';
 import { ThemeService } from '../../../core/theme';
 import { TravelRouteStop, WorldMapDataService } from '../../main/world-map/world-map-data.service';
 import { AvailablePathDto } from '../../../core/api/api-client';
+import { OptionsSectionService } from '../../main/options/options-section.service';
 
 @Component({
     imports: [RouterLink, RouterLinkActive, RouterOutlet],
@@ -22,6 +23,7 @@ export class MainLayout {
     public readonly dateTimeFormats = inject(DateTimeFormatService);
     public readonly theme = inject(ThemeService);
     public readonly worldMapData = inject(WorldMapDataService);
+    public readonly optionsSections = inject(OptionsSectionService);
     private readonly authSession = inject(AuthSessionService);
     private readonly currentTime = signal(new Date());
     public readonly clockTime = computed(() =>
@@ -36,6 +38,15 @@ export class MainLayout {
 
     public get isWorldMapRoute(): boolean {
         return this.router.isActive('/world-map', {
+            paths: 'exact',
+            queryParams: 'ignored',
+            fragment: 'ignored',
+            matrixParams: 'ignored',
+        });
+    }
+
+    public get isOptionsRoute(): boolean {
+        return this.router.isActive('/options', {
             paths: 'exact',
             queryParams: 'ignored',
             fragment: 'ignored',
@@ -69,6 +80,10 @@ export class MainLayout {
 
     public onTravelDestinationClick(path: AvailablePathDto): void {
         this.worldMapData.selectArea(path.targetArea);
+    }
+
+    public openOptions(): void {
+        this.optionsSections.reset();
     }
 
     public formatTravelTimestamp(timestamp: Date): string {
