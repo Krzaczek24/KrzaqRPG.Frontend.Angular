@@ -101,25 +101,17 @@
                             >
                                 @if (routePath; as path) {
                                     <defs>
-                                        @for (segment of path.segments; track segment.id) {
-                                            <linearGradient
-                                                [attr.id]="'world-map-route-gradient-' + segment.id"
-                                                gradientUnits="userSpaceOnUse"
-                                                [attr.x1]="segment.start.x"
-                                                [attr.y1]="segment.start.y"
-                                                [attr.x2]="segment.end.x"
-                                                [attr.y2]="segment.end.y"
-                                            >
-                                                <stop
-                                                    offset="0%"
-                                                    [attr.stop-color]="segment.startColor"
-                                                />
-                                                <stop
-                                                    offset="100%"
-                                                    [attr.stop-color]="segment.endColor"
-                                                />
-                                            </linearGradient>
-                                        }
+                                        <linearGradient
+                                            id="world-map-route-gradient"
+                                            gradientUnits="userSpaceOnUse"
+                                            [attr.x1]="path.start.x"
+                                            [attr.y1]="path.start.y"
+                                            [attr.x2]="path.end.x"
+                                            [attr.y2]="path.end.y"
+                                        >
+                                            <stop offset="0%" [attr.stop-color]="path.startColor" />
+                                            <stop offset="100%" [attr.stop-color]="path.endColor" />
+                                        </linearGradient>
                                     </defs>
                                 }
                                 @for (
@@ -149,15 +141,11 @@
                                 }
                                 @if (routePath; as path) {
                                     <path class="world-map__route-outline" [attr.d]="path.d" />
-                                    @for (segment of path.segments; track segment.id) {
-                                        <path
-                                            class="world-map__route-line"
-                                            [attr.d]="segment.d"
-                                            [style.stroke]="
-                                                'url(#world-map-route-gradient-' + segment.id + ')'
-                                            "
-                                        />
-                                    }
+                                    <path
+                                        class="world-map__route-line"
+                                        [attr.d]="path.d"
+                                        style="stroke: url(#world-map-route-gradient)"
+                                    />
                                 }
                                 @for (
                                     availablePath of availableTravelPaths;
@@ -260,10 +248,38 @@
                                 />
                             </div>
                         }
-                        @if (travelIntermediateMarker.selectedMarkerImage; as markerImage) {
-                            @for (position of intermediatePositions; track position.id) {
+                        @for (position of visitedPositions; track position.id) {
+                            @if (
+                                position.isStart
+                                    ? travelStartMarker.displayOnMap()
+                                    : travelPointMarkers.visitedOnMap()
+                            ) {
                                 <div
-                                    class="world-map__player world-map__player--intermediate"
+                                    class="world-map__player world-map__player--visited"
+                                    [style.left.%]="position.x"
+                                    [style.top.%]="position.y"
+                                    [attr.aria-label]="position.name"
+                                    [title]="position.name"
+                                    role="img"
+                                >
+                                    <img
+                                        class="world-map__player-icon"
+                                        [src]="position.markerImage"
+                                        alt=""
+                                        aria-hidden="true"
+                                        draggable="false"
+                                    />
+                                </div>
+                            }
+                        }
+                        @if (
+                            travelPointMarkers.remainingOnMap() &&
+                                travelPointMarkers.remainingMarkerImage;
+                            as markerImage
+                        ) {
+                            @for (position of remainingPositions; track position.id) {
+                                <div
+                                    class="world-map__player world-map__player--remaining"
                                     [style.left.%]="position.x"
                                     [style.top.%]="position.y"
                                     [attr.aria-label]="position.name"
@@ -281,22 +297,24 @@
                             }
                         }
                         @if (destinationPosition; as destination) {
-                            <div
-                                class="world-map__player world-map__player--destination"
-                                [style.left.%]="destination.x"
-                                [style.top.%]="destination.y"
-                                [attr.aria-label]="destination.name"
-                                [title]="destination.name"
-                                role="img"
-                            >
-                                <img
-                                    class="world-map__player-icon"
-                                    [src]="travelEndMarker.selectedMarkerImage"
-                                    alt=""
-                                    aria-hidden="true"
-                                    draggable="false"
-                                />
-                            </div>
+                            @if (travelEndMarker.displayOnMap()) {
+                                <div
+                                    class="world-map__player world-map__player--destination"
+                                    [style.left.%]="destination.x"
+                                    [style.top.%]="destination.y"
+                                    [attr.aria-label]="destination.name"
+                                    [title]="destination.name"
+                                    role="img"
+                                >
+                                    <img
+                                        class="world-map__player-icon"
+                                        [src]="travelEndMarker.selectedMarkerImage"
+                                        alt=""
+                                        aria-hidden="true"
+                                        draggable="false"
+                                    />
+                                </div>
+                            }
                         }
                         @for (position of positionedAreas; track position.area.id) {
                             <button

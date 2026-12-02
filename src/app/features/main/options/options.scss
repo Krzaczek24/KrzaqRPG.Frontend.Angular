@@ -1,5 +1,7 @@
 .options-page {
     container-type: inline-size;
+    --options-dropdown-width: 190px;
+    --travel-marker-display-width: 95px;
     padding: 18px 24px 24px;
 }
 
@@ -9,7 +11,7 @@
 }
 
 .options-page__group {
-    width: min(100%, 520px);
+    width: min(100%, 560px);
     margin: 0 auto 28px;
 }
 
@@ -23,12 +25,13 @@
     text-align: center;
 }
 
-.options-page__settings {
-    align-items: flex-start;
+.options-page .options-page__settings {
+    display: flex;
+    align-items: stretch;
     flex-direction: column;
     justify-content: flex-start;
     gap: 20px;
-    width: min(100%, 440px);
+    width: min(100%, 520px);
     margin: 0 auto;
 }
 
@@ -42,19 +45,11 @@
     width: 100%;
 }
 
-.options-page__subgroup-title {
-    margin: 0;
-    padding-bottom: 8px;
-    border-bottom: 1px solid var(--color-border);
-    font-size: 0.9rem;
-    text-align: center;
-}
-
 .options-page__subgroup-settings {
     display: flex;
     flex-direction: column;
     gap: 20px;
-    margin-top: 16px;
+    width: 100%;
 }
 
 .options-page__settings .appearance-control {
@@ -95,19 +90,13 @@
 
 .options-page .language-picker .appearance-dropdown,
 .options-page .format-picker__dropdown,
-.options-page .hero-marker-picker .appearance-dropdown,
-.options-page .hero-marker-backdrop-picker .appearance-dropdown,
-.options-page .travel-intermediate-marker-picker .appearance-dropdown,
-.options-page .travel-end-marker-picker .appearance-dropdown {
-    width: 170px;
+.options-page .theme-dropdown {
+    width: var(--options-dropdown-width);
 }
 
+.options-page .theme-dropdown .appearance-dropdown__trigger,
 .options-page .language-picker .appearance-dropdown__trigger,
-.options-page .format-picker__dropdown .appearance-dropdown__trigger,
-.options-page .hero-marker-picker .appearance-dropdown__trigger,
-.options-page .hero-marker-backdrop-picker .appearance-dropdown__trigger,
-.options-page .travel-intermediate-marker-picker .appearance-dropdown__trigger,
-.options-page .travel-end-marker-picker .appearance-dropdown__trigger {
+.options-page .format-picker__dropdown .appearance-dropdown__trigger {
     width: 100%;
 }
 
@@ -117,18 +106,68 @@
     min-width: 100%;
 }
 
-.hero-marker-picker .appearance-dropdown__menu,
-.hero-marker-backdrop-picker .appearance-dropdown__menu,
-.travel-intermediate-marker-picker .appearance-dropdown__menu,
-.travel-end-marker-picker .appearance-dropdown__menu {
+.travel-marker-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    width: 100%;
+}
+
+.travel-marker-grid__row {
+    display: grid;
+    grid-template-columns:
+        minmax(120px, 1fr)
+        minmax(0, var(--options-dropdown-width))
+        minmax(0, var(--travel-marker-display-width));
+    align-items: center;
+    gap: 8px;
+}
+
+.travel-marker-grid__row--header {
+    color: var(--color-muted);
+    font-size: 0.8rem;
+    font-weight: 650;
+    text-align: center;
+}
+
+.travel-marker-grid__label {
+    text-align: left;
+}
+
+.travel-marker-grid__label {
+    color: var(--color-muted);
+    font-size: 0.839286rem;
+    font-weight: 650;
+    line-height: 1.4;
+}
+
+.travel-marker-grid__marker,
+.travel-marker-grid__display {
+    width: 100%;
+    min-width: 0;
+}
+
+.travel-marker-grid__marker .appearance-dropdown,
+.travel-marker-grid__display .appearance-dropdown,
+.travel-marker-grid__marker .appearance-dropdown__trigger,
+.travel-marker-grid__display .appearance-dropdown__trigger {
+    width: 100%;
+}
+
+.travel-marker-grid__marker .appearance-dropdown__menu {
     width: 250px;
     max-height: min(35vh, 240px);
     overscroll-behavior: contain;
 }
 
+.travel-marker-grid__display .appearance-dropdown__menu {
+    width: 100%;
+    min-width: 100%;
+}
+
 .hero-marker-background-transparency__control {
     display: flex;
-    width: 170px;
+    width: var(--options-dropdown-width);
     align-items: center;
     gap: 8px;
 }
@@ -146,12 +185,14 @@
     text-align: right;
 }
 
-.hero-marker-route-preview {
+.hero-marker-route-preview,
+.time-before-date {
     position: relative;
     cursor: pointer;
 }
 
-.hero-marker-route-preview input {
+.hero-marker-route-preview input,
+.time-before-date input {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -161,7 +202,8 @@
     white-space: nowrap;
 }
 
-.hero-marker-route-preview__indicator {
+.hero-marker-route-preview__indicator,
+.time-before-date__indicator {
     display: grid;
     width: 28px;
     height: 28px;
@@ -175,7 +217,8 @@
         background-color 160ms ease;
 }
 
-.hero-marker-route-preview__indicator::after {
+.hero-marker-route-preview__indicator::after,
+.time-before-date__indicator::after {
     width: 4px;
     height: 7px;
     border: solid currentColor;
@@ -185,16 +228,19 @@
     transform: translateY(-1px) rotate(45deg);
 }
 
-.hero-marker-route-preview:has(input:checked) .hero-marker-route-preview__indicator {
+.hero-marker-route-preview:has(input:checked) .hero-marker-route-preview__indicator,
+.time-before-date:has(input:checked) .time-before-date__indicator {
     border-color: var(--color-accent);
     background: var(--color-accent);
 }
 
-.hero-marker-route-preview:has(input:checked) .hero-marker-route-preview__indicator::after {
+.hero-marker-route-preview:has(input:checked) .hero-marker-route-preview__indicator::after,
+.time-before-date:has(input:checked) .time-before-date__indicator::after {
     opacity: 1;
 }
 
-.hero-marker-route-preview:has(input:focus-visible) .hero-marker-route-preview__indicator {
+.hero-marker-route-preview:has(input:focus-visible) .hero-marker-route-preview__indicator,
+.time-before-date:has(input:focus-visible) .time-before-date__indicator {
     outline: 2px solid var(--color-accent);
     outline-offset: 2px;
 }

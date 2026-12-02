@@ -75,15 +75,15 @@
                     </h2>
                     @if (worldMapData.travelDetails(); as travel) {
                         <p class="main-layout__travel-start">
-                            {{ i18n.text.travelStartedAt }}
+                            <span>{{ i18n.text.travelStartedAt }}</span>
                             <time [attr.datetime]="travel.startTimestamp.toISOString()">
                                 {{ formatTravelTimestamp(travel.startTimestamp) }}
                             </time>
                         </p>
-                        @if (worldMapData.travelRoute().length > 0) {
-                            <div class="main-layout__route-scroll">
+                        <div class="main-layout__route-scroll">
+                            @if (worldMapData.travelRoute().length > 0) {
                                 <ol
-                                    class="main-layout__travel-list main-layout__travel-list--selected main-layout__route-timeline"
+                                    class="main-layout__travel-list main-layout__travel-list--selected main-layout__route-list"
                                 >
                                     @for (stop of worldMapData.travelRoute(); track $index) {
                                         <li
@@ -97,13 +97,22 @@
                                                 stop.status === 'current' ? 'location' : null
                                             "
                                         >
-                                            <span
-                                                class="main-layout__route-dot"
-                                                [style.background-color]="
-                                                    routeDotColor(stop.status)
-                                                "
-                                            ></span>
-                                            <span>{{ stop.area.name }}</span>
+                                            @if (routeMarkerImage(stop, $index); as markerImage) {
+                                                <img
+                                                    class="main-layout__route-marker"
+                                                    [src]="markerImage"
+                                                    alt=""
+                                                    aria-hidden="true"
+                                                />
+                                            } @else {
+                                                <span
+                                                    class="main-layout__route-marker main-layout__route-marker--empty"
+                                                    aria-hidden="true"
+                                                ></span>
+                                            }
+                                            <span class="main-layout__route-stop-name">
+                                                {{ stop.area.name }}
+                                            </span>
                                             @if (stop.travelTime !== undefined) {
                                                 <span class="main-layout__travel-time">
                                                     @if (stop.travelTime === null) {
@@ -116,15 +125,19 @@
                                         </li>
                                     }
                                 </ol>
-                            </div>
-                        } @else if (worldMapData.isLoadingTravelRoute()) {
-                            <p class="main-layout__empty">{{ i18n.text.travelRouteLoading }}</p>
-                        } @else if (worldMapData.travelRouteUnavailable()) {
-                            <p class="main-layout__empty">{{ i18n.text.travelRouteUnavailable }}</p>
-                        }
+                            } @else if (worldMapData.isLoadingTravelRoute()) {
+                                <p class="main-layout__empty">
+                                    {{ i18n.text.travelRouteLoading }}
+                                </p>
+                            } @else if (worldMapData.travelRouteUnavailable()) {
+                                <p class="main-layout__empty">
+                                    {{ i18n.text.travelRouteUnavailable }}
+                                </p>
+                            }
+                        </div>
                         @if (worldMapData.travelEndTimestamp(); as endTimestamp) {
                             <p class="main-layout__travel-end">
-                                {{ i18n.text.travelExpectedEndAt }}
+                                <span>{{ i18n.text.travelExpectedEndAt }}</span>
                                 <time [attr.datetime]="endTimestamp.toISOString()">
                                     {{ formatTravelTimestamp(endTimestamp) }}
                                 </time>
@@ -340,12 +353,23 @@
                 class="game-button main-layout__control main-layout__nav-link"
                 type="button"
                 [class.main-layout__nav-link--active]="
-                    optionsSections.selectedSection() === 'personalization'
+                    optionsSections.selectedSection() === 'hero-marker'
                 "
-                [attr.aria-pressed]="optionsSections.selectedSection() === 'personalization'"
-                (click)="optionsSections.selectSection('personalization')"
+                [attr.aria-pressed]="optionsSections.selectedSection() === 'hero-marker'"
+                (click)="optionsSections.selectSection('hero-marker')"
             >
-                {{ i18n.text.personalizationSectionLabel }}
+                {{ i18n.text.heroMarkerSectionLabel }}
+            </button>
+            <button
+                class="game-button main-layout__control main-layout__nav-link"
+                type="button"
+                [class.main-layout__nav-link--active]="
+                    optionsSections.selectedSection() === 'travel-markers'
+                "
+                [attr.aria-pressed]="optionsSections.selectedSection() === 'travel-markers'"
+                (click)="optionsSections.selectSection('travel-markers')"
+            >
+                {{ i18n.text.travelMarkersSectionLabel }}
             </button>
             <button
                 class="game-button main-layout__control main-layout__nav-link"

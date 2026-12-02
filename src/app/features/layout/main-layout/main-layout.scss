@@ -87,25 +87,30 @@
     min-width: 0;
 }
 
-.main-layout__route-timeline {
-    padding-left: 12px;
-    border-left: 2px solid var(--color-border);
-}
-
 .main-layout__route-scroll {
-    flex: 1;
+    flex: 0 1 auto;
     min-height: 0;
-    margin-left: -5px;
-    padding-left: 5px;
+    margin-left: -4px;
     overflow: auto;
 }
 
-.main-layout__route-dot {
-    height: 10px;
-    flex: 0 0 10px;
-    border-radius: 50%;
-    translate: -6px;
-    z-index: 1;
+.main-layout__route-marker {
+    width: 24px;
+    height: 24px;
+    flex: 0 0 24px;
+    object-fit: contain;
+}
+
+.main-layout__route-marker--empty {
+    display: block;
+}
+
+.main-layout__route-stop {
+    gap: 5px;
+}
+
+.main-layout__route-stop-name {
+    min-width: 0;
 }
 
 .main-layout__selected {
@@ -128,12 +133,26 @@
 }
 
 .main-layout__travel-start {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
     margin: 0 0 4px;
 }
 
 .main-layout__travel-end {
+    display: flex;
     flex: 0 0 auto;
-    margin: 2px 0 0;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+    margin: 2px 0 8px;
+}
+
+.main-layout__travel-start time,
+.main-layout__travel-end time {
+    margin-left: auto;
+    text-align: right;
 }
 
 .main-layout__route-stop .main-layout__travel-time {

@@ -16,9 +16,27 @@ import {
 import {
     DATE_FORMAT_STORAGE_KEY,
     DateTimeFormatService,
+    TIME_BEFORE_DATE_STORAGE_KEY,
     TIME_FORMAT_STORAGE_KEY,
 } from '../../../core/date-time-format';
+import { HERO_MARKER_STORAGE_KEY } from '../../../core/hero-marker';
 import { PALETTE_STORAGE_KEY, ThemeService } from '../../../core/theme';
+import {
+    TRAVEL_END_MARKER_DISPLAY_STORAGE_KEY,
+    TRAVEL_END_MARKER_STORAGE_KEY,
+} from '../../../core/travel-end-marker';
+import {
+    TRAVEL_REMAINING_MARKER_DISPLAY_STORAGE_KEY,
+    TRAVEL_REMAINING_MARKER_STORAGE_KEY,
+    TRAVEL_VISITED_MARKER_DISPLAY_STORAGE_KEY,
+    TRAVEL_VISITED_MARKER_STORAGE_KEY,
+    TravelPointMarkerService,
+} from '../../../core/travel-point-marker';
+import {
+    TRAVEL_START_MARKER_DISPLAY_STORAGE_KEY,
+    TRAVEL_START_MARKER_STORAGE_KEY,
+    TravelStartMarkerService,
+} from '../../../core/travel-start-marker';
 import { I18nService } from '../../../core/i18n/i18n.service';
 import { MainLayout } from './main-layout';
 import { Options } from '../../main/options/options';
@@ -112,6 +130,17 @@ describe('MainLayout', () => {
         localStorage.removeItem(TOTAL_PLAYTIME_SECONDS_KEY);
         localStorage.removeItem(TIME_FORMAT_STORAGE_KEY);
         localStorage.removeItem(DATE_FORMAT_STORAGE_KEY);
+        localStorage.removeItem(TIME_BEFORE_DATE_STORAGE_KEY);
+        localStorage.removeItem(HERO_MARKER_STORAGE_KEY);
+        localStorage.removeItem(TRAVEL_END_MARKER_STORAGE_KEY);
+        localStorage.removeItem(TRAVEL_END_MARKER_DISPLAY_STORAGE_KEY);
+        localStorage.removeItem('krzaq-rpg:travel-intermediate-marker');
+        localStorage.removeItem(TRAVEL_VISITED_MARKER_STORAGE_KEY);
+        localStorage.removeItem(TRAVEL_REMAINING_MARKER_STORAGE_KEY);
+        localStorage.removeItem(TRAVEL_VISITED_MARKER_DISPLAY_STORAGE_KEY);
+        localStorage.removeItem(TRAVEL_REMAINING_MARKER_DISPLAY_STORAGE_KEY);
+        localStorage.removeItem(TRAVEL_START_MARKER_STORAGE_KEY);
+        localStorage.removeItem(TRAVEL_START_MARKER_DISPLAY_STORAGE_KEY);
 
         await TestBed.configureTestingModule({
             imports: [MainLayout],
@@ -196,28 +225,43 @@ describe('MainLayout', () => {
 
         const rightPanel = fixture.nativeElement.querySelector('.main-layout__side--right');
         const sectionButtons = rightPanel.querySelectorAll('button.main-layout__nav-link');
-        expect(sectionButtons).toHaveLength(2);
+        expect(sectionButtons).toHaveLength(3);
         expect(sectionButtons[0].textContent.trim()).toBe(
-            component.i18n.text.personalizationSectionLabel,
+            component.i18n.text.heroMarkerSectionLabel,
         );
         expect(sectionButtons[1].textContent.trim()).toBe(
+            component.i18n.text.travelMarkersSectionLabel,
+        );
+        expect(sectionButtons[2].textContent.trim()).toBe(
             component.i18n.text.systemSettingsSectionLabel,
         );
         expect(sectionButtons[0].classList.contains('main-layout__control')).toBe(true);
         expect(sectionButtons[0].classList.contains('main-layout__nav-link--active')).toBe(true);
         expect(sectionButtons[0].getAttribute('aria-pressed')).toBe('true');
         expect(sectionButtons[1].getAttribute('aria-pressed')).toBe('false');
+        expect(sectionButtons[2].getAttribute('aria-pressed')).toBe('false');
         expect(fixture.nativeElement.querySelector('.hero-marker-picker')).not.toBeNull();
+        expect(fixture.nativeElement.querySelector('[data-travel-marker-row="start"]')).toBeNull();
         expect(fixture.nativeElement.querySelector('.palette-picker')).toBeNull();
 
         sectionButtons[1].click();
         fixture.detectChanges();
-        expect(optionsSections.selectedSection()).toBe('system');
+        expect(optionsSections.selectedSection()).toBe('travel-markers');
         expect(sectionButtons[1].classList.contains('main-layout__nav-link--active')).toBe(true);
         expect(sectionButtons[0].getAttribute('aria-pressed')).toBe('false');
         expect(sectionButtons[1].getAttribute('aria-pressed')).toBe('true');
+        expect(
+            fixture.nativeElement.querySelector('[data-travel-marker-row="start"]'),
+        ).not.toBeNull();
+        expect(fixture.nativeElement.querySelector('.hero-marker-picker')).toBeNull();
+
+        sectionButtons[2].click();
+        fixture.detectChanges();
+        expect(optionsSections.selectedSection()).toBe('system');
+        expect(sectionButtons[2].classList.contains('main-layout__nav-link--active')).toBe(true);
         expect(fixture.nativeElement.querySelector('.palette-picker')).not.toBeNull();
         expect(fixture.nativeElement.querySelector('.hero-marker-picker')).toBeNull();
+        expect(fixture.nativeElement.querySelector('[data-travel-marker-row="start"]')).toBeNull();
 
         await router.navigateByUrl('/inventory');
         fixture.detectChanges();
@@ -227,7 +271,7 @@ describe('MainLayout', () => {
         await fixture.whenStable();
         fixture.detectChanges();
 
-        expect(optionsSections.selectedSection()).toBe('personalization');
+        expect(optionsSections.selectedSection()).toBe('hero-marker');
         expect(
             fixture.nativeElement
                 .querySelector('.main-layout__side--right .main-layout__nav-link')
@@ -255,7 +299,7 @@ describe('MainLayout', () => {
             fixture.nativeElement
                 .querySelector('.main-layout__side--right')
                 .querySelectorAll('button.main-layout__nav-link'),
-        ).toHaveLength(2);
+        ).toHaveLength(3);
         expect(leftPanel.querySelectorAll('.main-layout__nav-link')).toHaveLength(3);
 
         await router.navigateByUrl('/world-map');
@@ -371,45 +415,94 @@ describe('MainLayout', () => {
             false,
         );
         expect(routeScroll.children).toHaveLength(1);
-        expect(
-            routeScroll.firstElementChild.classList.contains('main-layout__route-timeline'),
-        ).toBe(true);
+        const routeList = routeScroll.firstElementChild;
+        expect(routeList.classList.contains('main-layout__route-list')).toBe(true);
+        expect(getComputedStyle(routeList).borderLeftStyle).toBe('none');
+        expect(routeList.querySelector('.main-layout__route-dot')).toBeNull();
         expect(
             getComputedStyle(rightPanel.querySelector('.main-layout__active-travel')).overflowY,
         ).toBe('visible');
         expect(getComputedStyle(routeScroll).overflow).toBe('auto');
+        expect(getComputedStyle(routeScroll).marginLeft).toBe('-4px');
         expect(
             Array.from(
-                rightPanel.querySelectorAll('.main-layout__route-stop > span:nth-child(2)'),
+                rightPanel.querySelectorAll('.main-layout__route-stop-name'),
                 (area: Element) => area.textContent?.trim(),
             ),
         ).toEqual(['Faramh', 'Faramh Canals', 'Faramh Grassland']);
+        const routeStops = Array.from(
+            rightPanel.querySelectorAll('.main-layout__route-stop'),
+        ) as HTMLLIElement[];
+        expect(getComputedStyle(routeStops[0]).gap).toBe('5px');
         expect(
-            Array.from(
-                rightPanel.querySelectorAll('.main-layout__route-stop'),
-                (stop: Element) =>
-                    (stop.querySelector('.main-layout__route-dot') as HTMLElement).style
-                        .backgroundColor,
-            ),
-        ).toEqual(['rgb(67, 160, 71)', 'rgb(245, 245, 245)', 'rgb(229, 72, 77)']);
+            routeStops.map((stop) => stop.querySelector('img')?.getAttribute('src') ?? null),
+        ).toEqual(['/assets/icons/ranger.png', null, '/assets/icons/simple_cross.png']);
+        expect(routeStops[1].querySelector('.main-layout__route-marker--empty')).not.toBeNull();
         expect(
             Array.from(
                 rightPanel.querySelectorAll('.main-layout__route-stop .main-layout__travel-time'),
                 (time: Element) => time.textContent.trim(),
             ),
         ).toEqual(['12m 03s', '12m 03s']);
-        expect(
-            rightPanel.querySelector('.main-layout__travel-start time').textContent.trim(),
-        ).toContain('2026');
+        const travelStart = rightPanel.querySelector('.main-layout__travel-start');
+        expect(travelStart.firstElementChild.textContent.trim()).toBe('Rozpoczęto');
+        expect(travelStart.querySelector('time').textContent.trim()).toContain('2026');
+        expect(getComputedStyle(travelStart).display).toBe('flex');
+        expect(getComputedStyle(travelStart).justifyContent).toBe('space-between');
         const travelEnd = rightPanel.querySelector('.main-layout__travel-end time');
         expect(travelEnd.getAttribute('datetime')).toBe('2026-12-02T10:24:07.200Z');
         expect(
             rightPanel
-                .querySelector('.main-layout__route-timeline')
+                .querySelector('.main-layout__route-list')
                 .compareDocumentPosition(travelEnd.parentElement) &
                 Node.DOCUMENT_POSITION_FOLLOWING,
         ).toBeTruthy();
         expect(getComputedStyle(travelEnd.parentElement).marginTop).toBe('2px');
+        expect(getComputedStyle(travelEnd.parentElement).marginBottom).toBe('8px');
+        expect(getComputedStyle(travelEnd.parentElement).justifyContent).toBe('space-between');
+
+        expect(TestBed.inject(TravelStartMarkerService).selectedMarker()).toBe('signpost');
+        const pointMarkers = TestBed.inject(TravelPointMarkerService);
+        pointMarkers.selectVisitedMarker('monk');
+        pointMarkers.selectRemainingMarker('ranger');
+        pointMarkers.setVisitedDisplay('list');
+        pointMarkers.setRemainingDisplay('list');
+        TestBed.inject(WorldMapDataService).travelRoute.set([
+            { area: areas[0], status: 'visited', travelTime: undefined },
+            { area: areas[1], status: 'visited', travelTime: '12m 03s' },
+            { area: areas[2], status: 'current', travelTime: '12m 03s' },
+            {
+                area: AreaDto.fromJS({ id: 15, name: 'Final Area' }),
+                status: 'upcoming',
+                travelTime: '12m 03s',
+            },
+            {
+                area: AreaDto.fromJS({ id: 16, name: 'Destination Area' }),
+                status: 'destination',
+                travelTime: '12m 03s',
+            },
+        ]);
+        fixture.detectChanges();
+
+        expect(
+            Array.from(
+                rightPanel.querySelectorAll(
+                    '.main-layout__route-marker:not(.main-layout__route-marker--empty)',
+                ),
+                (marker: Element) => marker.getAttribute('src'),
+            ),
+        ).toEqual([
+            '/assets/icons/signpost.png',
+            '/assets/icons/monk.png',
+            '/assets/icons/ranger.png',
+            '/assets/icons/ranger.png',
+            '/assets/icons/simple_cross.png',
+        ]);
+        TestBed.inject(TravelStartMarkerService).setDisplay('none');
+        fixture.detectChanges();
+        expect(
+            rightPanel.querySelector('.main-layout__route-stop .main-layout__route-marker--empty'),
+        ).not.toBeNull();
     });
 
     it('loads and can cancel the active travel route', async () => {
@@ -455,31 +548,38 @@ describe('MainLayout', () => {
         expect(rightPanel.querySelector('#available-areas-heading')).toBeNull();
         expect(rightPanel.querySelectorAll('.main-layout__route-stop')).toHaveLength(2);
         expect(
-            (rightPanel.querySelector('.main-layout__route-dot') as HTMLElement).style
-                .backgroundColor,
-        ).toBe('rgb(67, 160, 71)');
-        expect(
-            (rightPanel.querySelectorAll('.main-layout__route-dot')[1] as HTMLElement).style
-                .backgroundColor,
-        ).toBe('rgb(229, 72, 77)');
+            Array.from(
+                rightPanel.querySelectorAll(
+                    '.main-layout__route-marker:not(.main-layout__route-marker--empty)',
+                ),
+                (marker: Element) => marker.getAttribute('src'),
+            ),
+        ).toEqual(['/assets/icons/ranger.png', '/assets/icons/simple_cross.png']);
+        expect(rightPanel.querySelector('.main-layout__route-dot')).toBeNull();
 
         TestBed.inject(I18nService).setLanguage('en');
         const formats = TestBed.inject(DateTimeFormatService);
         formats.setTimeFormat('12-hour');
-        formats.setDateFormat('mmm dd, yyyy');
+        formats.setDateFormat('mmm d, yyyy');
         fixture.detectChanges();
         expect(rightPanel.querySelector('.main-layout__travel-start time').textContent).toMatch(
-            /Dec 02, 2026 \d{2}:\d{2} AM/,
+            /Dec 2, 2026 \d{2}:\d{2} AM/,
         );
+        formats.setTimeBeforeDate(true);
+        fixture.detectChanges();
+        expect(rightPanel.querySelector('.main-layout__travel-start time').textContent).toMatch(
+            /\d{2}:\d{2} AM Dec 2, 2026/,
+        );
+        formats.setTimeBeforeDate(false);
         expect(fixture.nativeElement.querySelector('.main-layout__clock').textContent).toMatch(
             /\d{2}:\d{2}:\d{2}\s?(AM|PM)/,
         );
 
         formats.setTimeFormat('24-hour');
-        formats.setDateFormat('dd mmm yyyy');
+        formats.setDateFormat('d mmm yyyy');
         fixture.detectChanges();
         expect(rightPanel.querySelector('.main-layout__travel-start time').textContent).toMatch(
-            /02 Dec 2026 \d{2}:\d{2}/,
+            /2 Dec 2026 \d{2}:\d{2}/,
         );
         expect(fixture.nativeElement.querySelector('.main-layout__clock').textContent).toMatch(
             /^\d{2}:\d{2}:\d{2}$/,
@@ -579,7 +679,7 @@ describe('MainLayout', () => {
         TestBed.inject(I18nService).setLanguage('en');
         const timestamp = new Date(2026, 11, 2, 13, 5);
 
-        expect(component.formatTravelTimestamp(timestamp)).toBe('02/12/2026 13:05');
+        expect(component.formatTravelTimestamp(timestamp)).toBe('02.12.2026 13:05');
         expect(component.formatTravelTimestamp(timestamp)).not.toMatch(/\b(?:AM|PM)\b/i);
     });
 

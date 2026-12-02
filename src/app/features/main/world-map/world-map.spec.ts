@@ -16,13 +16,22 @@ import {
     HeroMarkerRoutePreviewService,
 } from '../../../core/hero-marker-route-preview';
 import {
+    TRAVEL_END_MARKER_DISPLAY_STORAGE_KEY,
     TRAVEL_END_MARKER_STORAGE_KEY,
     TravelEndMarkerService,
 } from '../../../core/travel-end-marker';
 import {
-    TRAVEL_INTERMEDIATE_MARKER_STORAGE_KEY,
-    TravelIntermediateMarkerService,
-} from '../../../core/travel-intermediate-marker';
+    TRAVEL_REMAINING_MARKER_DISPLAY_STORAGE_KEY,
+    TRAVEL_REMAINING_MARKER_STORAGE_KEY,
+    TRAVEL_VISITED_MARKER_DISPLAY_STORAGE_KEY,
+    TRAVEL_VISITED_MARKER_STORAGE_KEY,
+    TravelPointMarkerService,
+} from '../../../core/travel-point-marker';
+import {
+    TRAVEL_START_MARKER_DISPLAY_STORAGE_KEY,
+    TRAVEL_START_MARKER_STORAGE_KEY,
+    TravelStartMarkerService,
+} from '../../../core/travel-start-marker';
 import { WorldMap } from './world-map';
 import { TravelRouteStop, WorldMapDataService } from './world-map-data.service';
 
@@ -86,7 +95,14 @@ describe('WorldMap', () => {
         localStorage.removeItem(HERO_MARKER_BACKGROUND_TRANSPARENCY_STORAGE_KEY);
         localStorage.removeItem(HERO_MARKER_ROUTE_PREVIEW_STORAGE_KEY);
         localStorage.removeItem(TRAVEL_END_MARKER_STORAGE_KEY);
-        localStorage.removeItem(TRAVEL_INTERMEDIATE_MARKER_STORAGE_KEY);
+        localStorage.removeItem(TRAVEL_END_MARKER_DISPLAY_STORAGE_KEY);
+        localStorage.removeItem('krzaq-rpg:travel-intermediate-marker');
+        localStorage.removeItem(TRAVEL_VISITED_MARKER_STORAGE_KEY);
+        localStorage.removeItem(TRAVEL_REMAINING_MARKER_STORAGE_KEY);
+        localStorage.removeItem(TRAVEL_VISITED_MARKER_DISPLAY_STORAGE_KEY);
+        localStorage.removeItem(TRAVEL_REMAINING_MARKER_DISPLAY_STORAGE_KEY);
+        localStorage.removeItem(TRAVEL_START_MARKER_STORAGE_KEY);
+        localStorage.removeItem(TRAVEL_START_MARKER_DISPLAY_STORAGE_KEY);
         await TestBed.configureTestingModule({
             imports: [WorldMap],
             providers: [
@@ -366,25 +382,30 @@ describe('WorldMap', () => {
             '.world-map__player--destination .world-map__player-icon',
         ) as HTMLImageElement;
         expect(destinationIcon.getAttribute('src')).toBe('/assets/icons/red_banner.png');
+
+        travelEndMarker.setDisplay('none');
+        fixture.detectChanges();
+        expect(fixture.nativeElement.querySelector('.world-map__player--destination')).toBeNull();
     });
 
-    it('shows selected marker icons on intermediate route stops when enabled', () => {
+    it('shows visited and remaining markers according to their map display settings', () => {
         const finalArea = AreaDto.fromJS({
             id: 999,
             name: 'Final place',
             coordinates: { x: 700, y: 900 },
         });
-        const intermediateMarker = TestBed.inject(TravelIntermediateMarkerService);
+        const pointMarkers = TestBed.inject(TravelPointMarkerService);
 
         selectedPaths.set([areas[2], finalArea]);
         fixture.detectChanges();
-        expect(fixture.nativeElement.querySelector('.world-map__player--intermediate')).toBeNull();
+        expect(fixture.nativeElement.querySelector('.world-map__player--remaining')).toBeNull();
 
-        intermediateMarker.selectMarker('monk');
+        pointMarkers.selectRemainingMarker('monk');
+        pointMarkers.setRemainingDisplay('map');
         fixture.detectChanges();
 
         let marker = fixture.nativeElement.querySelector(
-            '.world-map__player--intermediate .world-map__player-icon',
+            '.world-map__player--remaining .world-map__player-icon',
         ) as HTMLImageElement;
         expect(marker.getAttribute('src')).toBe('/assets/icons/monk.png');
         expect(marker.parentElement?.style.left).toBe('25%');
@@ -392,18 +413,34 @@ describe('WorldMap', () => {
 
         selectedPaths.set([]);
         travelRoute.set([
-            { area: areas[0], status: 'current', travelTime: undefined },
+            { area: areas[0], status: 'visited', travelTime: undefined },
             { area: areas[2], status: 'upcoming', travelTime: '12m 00s' },
             { area: finalArea, status: 'destination', travelTime: '12m 00s' },
         ]);
         fixture.detectChanges();
 
-        marker = fixture.nativeElement.querySelector(
-            '.world-map__player--intermediate .world-map__player-icon',
+        const visitedMarker = fixture.nativeElement.querySelector(
+            '.world-map__player--visited .world-map__player-icon',
         ) as HTMLImageElement;
+        marker = fixture.nativeElement.querySelector(
+            '.world-map__player--remaining .world-map__player-icon',
+        ) as HTMLImageElement;
+        expect(visitedMarker.getAttribute('src')).toBe('/assets/icons/signpost.png');
         expect(marker.getAttribute('src')).toBe('/assets/icons/monk.png');
         expect(marker.parentElement?.style.left).toBe('25%');
         expect(marker.parentElement?.style.top).toBe('30%');
+
+        pointMarkers.setVisitedDisplay('list');
+        fixture.detectChanges();
+        expect(fixture.nativeElement.querySelector('.world-map__player--visited')).not.toBeNull();
+        TestBed.inject(TravelStartMarkerService).setDisplay('none');
+        fixture.detectChanges();
+        expect(fixture.nativeElement.querySelector('.world-map__player--visited')).toBeNull();
+        expect(fixture.nativeElement.querySelector('.world-map__player--remaining')).not.toBeNull();
+
+        pointMarkers.setRemainingDisplay('list');
+        fixture.detectChanges();
+        expect(fixture.nativeElement.querySelector('.world-map__player--remaining')).toBeNull();
     });
 
     it('draws the selected route from the current area', () => {
@@ -413,22 +450,22 @@ describe('WorldMap', () => {
         ]);
         fixture.detectChanges();
 
+        expect(component.routePath?.d).toMatch(/^M 14,7 L /);
+        expect(component.routePath?.d).toContain(' Q 25,30 ');
+        expect(component.routePath?.d).toMatch(/L 35,45$/);
         const route = fixture.nativeElement.querySelector('.world-map__route-outline');
-
-        expect(route.getAttribute('d')).toMatch(/^M 14,7 L /);
-        expect(route.getAttribute('d')).toContain(' Q 25,30 ');
-        expect(route.getAttribute('d')).toMatch(/L 35,45$/);
+        const outlines = fixture.nativeElement.querySelectorAll('.world-map__route-outline');
+        const line = fixture.nativeElement.querySelector('.world-map__route-line');
+        expect(outlines).toHaveLength(1);
+        expect(outlines[0].getAttribute('d')).toBe(route.getAttribute('d'));
+        expect(line.getAttribute('d')).toBe(route.getAttribute('d'));
         const gradients = fixture.nativeElement.querySelectorAll(
-            'linearGradient[id^="world-map-route-gradient-"]',
+            'linearGradient#world-map-route-gradient',
         );
-        expect(gradients).toHaveLength(2);
-        const firstStops = gradients[0].querySelectorAll('stop');
-        const lastStops = gradients[1].querySelectorAll('stop');
-        expect(firstStops[0].getAttribute('stop-color')).toBe('#765033');
-        expect(firstStops[1].getAttribute('stop-color')).toBe(
-            lastStops[0].getAttribute('stop-color'),
-        );
-        expect(lastStops[1].getAttribute('stop-color')).toBe('#dfb783');
+        expect(gradients).toHaveLength(1);
+        const stops = gradients[0].querySelectorAll('stop');
+        expect(stops[0].getAttribute('stop-color')).toBe('#765033');
+        expect(stops[1].getAttribute('stop-color')).toBe('#dfb783');
     });
 
     it('draws the active travel route without making it editable', () => {
@@ -444,11 +481,11 @@ describe('WorldMap', () => {
         ]);
         fixture.detectChanges();
 
-        const route = fixture.nativeElement.querySelector('.world-map__route-outline');
         const destinationMarker = fixture.nativeElement.querySelector(
             '.world-map__player--destination',
         );
 
+        const route = fixture.nativeElement.querySelector('.world-map__route-outline');
         expect(route.getAttribute('d')).toMatch(/^M 14,7 L /);
         expect(route.getAttribute('d')).toMatch(/L 35,45$/);
         expect(destinationMarker.style.left).toBe('35%');

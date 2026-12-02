@@ -17,8 +17,12 @@ import { isLanguage } from '../../../core/i18n/translations';
 import { HeroMarkerRoutePreviewService } from '../../../core/hero-marker-route-preview';
 import { PALETTES, Palette, ThemeService } from '../../../core/theme';
 import { TravelEndMarkerService } from '../../../core/travel-end-marker';
-import { TravelIntermediateMarkerService } from '../../../core/travel-intermediate-marker';
+import { TravelPointMarkerService } from '../../../core/travel-point-marker';
+import { TravelStartMarkerService } from '../../../core/travel-start-marker';
+import { TRAVEL_MARKER_DISPLAYS, TravelMarkerDisplay } from '../../../core/travel-marker-display';
 import { OptionsSectionService } from './options-section.service';
+
+type TravelMarkerRowId = 'start' | 'visited' | 'remaining' | 'end';
 
 @Component({
     imports: [],
@@ -34,7 +38,8 @@ export class Options {
     public readonly heroMarkerBackdrop = inject(HeroMarkerBackdropService);
     public readonly heroMarkerRoutePreview = inject(HeroMarkerRoutePreviewService);
     public readonly travelEndMarker = inject(TravelEndMarkerService);
-    public readonly travelIntermediateMarker = inject(TravelIntermediateMarkerService);
+    public readonly travelPointMarkers = inject(TravelPointMarkerService);
+    public readonly travelStartMarker = inject(TravelStartMarkerService);
     public readonly optionsSections = inject(OptionsSectionService);
     public readonly languageOptions = [
         { code: 'pl', label: 'Polski' },
@@ -48,8 +53,14 @@ export class Options {
         | 'dateFormat'
         | 'heroMarker'
         | 'heroMarkerBackdrop'
+        | 'travelStartMarker'
+        | 'travelStartDisplay'
         | 'travelEndMarker'
-        | 'travelIntermediateMarker'
+        | 'travelEndDisplay'
+        | 'visitedPointMarker'
+        | 'visitedPointDisplay'
+        | 'remainingPointMarker'
+        | 'remainingPointDisplay'
         | null = null;
 
     public get timeFormatOptions() {
@@ -141,30 +152,89 @@ export class Options {
     }
 
     public get selectedTravelEndMarkerLabel(): string {
-        return (
-            this.heroMarkerOptions.find(
-                ({ value }) => value === this.travelEndMarker.selectedMarker(),
-            )?.label ?? ''
-        );
+        return this.markerLabel(this.travelEndMarker.selectedMarker());
     }
 
-    public get travelIntermediateMarkerOptions() {
+    public get selectedTravelStartMarkerLabel(): string {
+        return this.markerLabel(this.travelStartMarker.selectedMarker());
+    }
+
+    public get selectedTravelStartDisplayLabel(): string {
+        return this.travelMarkerDisplayLabel(this.travelStartMarker.selectedDisplay());
+    }
+
+    public get selectedVisitedPointMarkerLabel(): string {
+        return this.markerLabel(this.travelPointMarkers.visitedMarker());
+    }
+
+    public get selectedRemainingPointMarkerLabel(): string {
+        return this.markerLabel(this.travelPointMarkers.remainingMarker());
+    }
+
+    public get travelMarkerRows() {
         return [
             {
-                value: 'none' as const,
-                label: this.i18n.text.heroMarkerBackdropNone,
-                image: '',
+                id: 'start',
+                label: this.i18n.text.travelStartMarkerLabel,
+                marker: this.travelStartMarker.selectedMarker(),
+                markerLabel: this.selectedTravelStartMarkerLabel,
+                display: this.travelStartMarker.selectedDisplay(),
+                displayLabel: this.selectedTravelStartDisplayLabel,
+                markerDropdown: 'travelStartMarker',
+                displayDropdown: 'travelStartDisplay',
             },
-            ...this.heroMarkerOptions,
-        ];
+            {
+                id: 'visited',
+                label: this.i18n.text.travelVisitedPointsLabel,
+                marker: this.travelPointMarkers.visitedMarker(),
+                markerLabel: this.selectedVisitedPointMarkerLabel,
+                display: this.travelPointMarkers.visitedDisplay(),
+                displayLabel: this.selectedVisitedPointDisplayLabel,
+                markerDropdown: 'visitedPointMarker',
+                displayDropdown: 'visitedPointDisplay',
+            },
+            {
+                id: 'remaining',
+                label: this.i18n.text.travelRemainingPointsLabel,
+                marker: this.travelPointMarkers.remainingMarker(),
+                markerLabel: this.selectedRemainingPointMarkerLabel,
+                display: this.travelPointMarkers.remainingDisplay(),
+                displayLabel: this.selectedRemainingPointDisplayLabel,
+                markerDropdown: 'remainingPointMarker',
+                displayDropdown: 'remainingPointDisplay',
+            },
+            {
+                id: 'end',
+                label: this.i18n.text.travelEndMarkerLabel,
+                marker: this.travelEndMarker.selectedMarker(),
+                markerLabel: this.selectedTravelEndMarkerLabel,
+                display: this.travelEndMarker.selectedDisplay(),
+                displayLabel: this.selectedTravelEndDisplayLabel,
+                markerDropdown: 'travelEndMarker',
+                displayDropdown: 'travelEndDisplay',
+            },
+        ] as const;
     }
 
-    public get selectedTravelIntermediateMarkerLabel(): string {
-        return (
-            this.travelIntermediateMarkerOptions.find(
-                ({ value }) => value === this.travelIntermediateMarker.selectedMarker(),
-            )?.label ?? ''
-        );
+    public get travelMarkerDisplayOptions() {
+        const labels: Record<TravelMarkerDisplay, string> = {
+            none: this.i18n.text.travelMarkerDisplayNone,
+            map: this.i18n.text.travelMarkerDisplayMap,
+            list: this.i18n.text.travelMarkerDisplayList,
+            both: this.i18n.text.travelMarkerDisplayBoth,
+        };
+        return TRAVEL_MARKER_DISPLAYS.map((value) => ({ value, label: labels[value] }));
+    }
+
+    public get selectedTravelEndDisplayLabel(): string {
+        return this.travelMarkerDisplayLabel(this.travelEndMarker.selectedDisplay());
+    }
+    public get selectedVisitedPointDisplayLabel(): string {
+        return this.travelMarkerDisplayLabel(this.travelPointMarkers.visitedDisplay());
+    }
+
+    public get selectedRemainingPointDisplayLabel(): string {
+        return this.travelMarkerDisplayLabel(this.travelPointMarkers.remainingDisplay());
     }
 
     public toggleDropdown(
@@ -175,8 +245,14 @@ export class Options {
             | 'dateFormat'
             | 'heroMarker'
             | 'heroMarkerBackdrop'
+            | 'travelStartMarker'
+            | 'travelStartDisplay'
             | 'travelEndMarker'
-            | 'travelIntermediateMarker',
+            | 'travelEndDisplay'
+            | 'visitedPointMarker'
+            | 'visitedPointDisplay'
+            | 'remainingPointMarker'
+            | 'remainingPointDisplay',
     ): void {
         this.openDropdown = this.openDropdown === dropdown ? null : dropdown;
     }
@@ -219,14 +295,58 @@ export class Options {
         }
     }
 
-    public selectTravelEndMarker(marker: string): void {
-        this.travelEndMarker.selectMarker(marker);
+    public onTimeBeforeDateChange(event: Event): void {
+        if (event.target instanceof HTMLInputElement) {
+            this.dateTimeFormats.setTimeBeforeDate(event.target.checked);
+        }
+    }
+
+    public selectTravelMarker(rowId: TravelMarkerRowId, marker: string): void {
+        switch (rowId) {
+            case 'start':
+                this.travelStartMarker.selectMarker(marker);
+                break;
+            case 'visited':
+                this.travelPointMarkers.selectVisitedMarker(marker);
+                break;
+            case 'remaining':
+                this.travelPointMarkers.selectRemainingMarker(marker);
+                break;
+            case 'end':
+                this.travelEndMarker.selectMarker(marker);
+                break;
+        }
         this.openDropdown = null;
     }
 
-    public selectTravelIntermediateMarker(marker: string): void {
-        this.travelIntermediateMarker.selectMarker(marker);
+    public setTravelMarkerDisplay(rowId: TravelMarkerRowId, display: TravelMarkerDisplay): void {
+        switch (rowId) {
+            case 'start':
+                this.travelStartMarker.setDisplay(display);
+                break;
+            case 'visited':
+                this.travelPointMarkers.setVisitedDisplay(display);
+                break;
+            case 'remaining':
+                this.travelPointMarkers.setRemainingDisplay(display);
+                break;
+            case 'end':
+                this.travelEndMarker.setDisplay(display);
+                break;
+        }
         this.openDropdown = null;
+    }
+
+    private markerLabel(marker: (typeof HERO_MARKERS)[number]): string {
+        if (marker === 'wizzard_staff') {
+            return 'Wizard Staff';
+        }
+
+        return this.heroMarkerOptions.find(({ value }) => value === marker)?.label ?? '';
+    }
+
+    private travelMarkerDisplayLabel(display: TravelMarkerDisplay): string {
+        return this.travelMarkerDisplayOptions.find(({ value }) => value === display)?.label ?? '';
     }
 
     @HostListener('document:click')

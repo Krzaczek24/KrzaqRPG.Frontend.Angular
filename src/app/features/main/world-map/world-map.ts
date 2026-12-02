@@ -5,7 +5,8 @@ import { HeroMarkerService } from '../../../core/hero-marker';
 import { HeroMarkerRoutePreviewService } from '../../../core/hero-marker-route-preview';
 import { I18nService } from '../../../core/i18n/i18n.service';
 import { TravelEndMarkerService } from '../../../core/travel-end-marker';
-import { TravelIntermediateMarkerService } from '../../../core/travel-intermediate-marker';
+import { TravelPointMarkerService } from '../../../core/travel-point-marker';
+import { TravelStartMarkerService } from '../../../core/travel-start-marker';
 import { WorldMapDataService } from './world-map-data.service';
 import { getWorldMapRouteWaypoints } from './world-map-routes';
 
@@ -40,7 +41,8 @@ export class WorldMap {
     public readonly heroMarker = inject(HeroMarkerService);
     public readonly heroMarkerRoutePreview = inject(HeroMarkerRoutePreviewService);
     public readonly travelEndMarker = inject(TravelEndMarkerService);
-    public readonly travelIntermediateMarker = inject(TravelIntermediateMarkerService);
+    public readonly travelPointMarkers = inject(TravelPointMarkerService);
+    public readonly travelStartMarker = inject(TravelStartMarkerService);
     public readonly worldMapData = inject(WorldMapDataService);
     public readonly minZoom = MIN_ZOOM;
     public zoom = INITIAL_ZOOM;
@@ -110,16 +112,51 @@ export class WorldMap {
         return path ? { d: path.d, length: path.length, duration: path.duration } : null;
     }
 
-    public get intermediatePositions(): { id: number; x: number; y: number; name: string }[] {
+    public get visitedPositions(): {
+        id: number;
+        x: number;
+        y: number;
+        name: string;
+        isStart: boolean;
+        markerImage: string;
+    }[] {
         const travelRoute = this.worldMapData.travelRoute();
-        const intermediateAreas =
+        return travelRoute.flatMap((stop, index) => {
+            if (stop.status !== 'visited') {
+                return [];
+            }
+
+            const position = this.getAreaPosition(stop.area);
+            return position
+                ? [
+                      {
+                          id: stop.area.id,
+                          name: stop.area.name,
+                          isStart: index === 0,
+                          ...position,
+                          markerImage:
+                              index === 0
+                                  ? this.travelStartMarker.selectedMarkerImage
+                                  : this.travelPointMarkers.visitedMarkerImage,
+                      },
+                  ]
+                : [];
+        });
+    }
+
+    public get remainingPositions(): {
+        id: number;
+        x: number;
+        y: number;
+        name: string;
+    }[] {
+        const travelRoute = this.worldMapData.travelRoute();
+        const remainingAreas =
             travelRoute.length > 0
-                ? travelRoute
-                      .filter(({ status }) => status !== 'current' && status !== 'destination')
-                      .map(({ area }) => area)
+                ? travelRoute.filter(({ status }) => status === 'upcoming').map(({ area }) => area)
                 : this.worldMapData.selectedPaths().slice(0, -1);
 
-        return intermediateAreas.flatMap((area) => {
+        return remainingAreas.flatMap((area) => {
             const position = this.getAreaPosition(area);
             return position ? [{ id: area.id, name: area.name, ...position }] : [];
         });
@@ -183,14 +220,10 @@ export class WorldMap {
         d: string;
         length: number;
         duration: string;
-        segments: {
-            id: number;
-            d: string;
-            start: { x: number; y: number };
-            end: { x: number; y: number };
-            startColor: string;
-            endColor: string;
-        }[];
+        start: { x: number; y: number };
+        end: { x: number; y: number };
+        startColor: string;
+        endColor: string;
     } | null {
         const travelRoute = this.worldMapData.travelRoute();
         const areas =
@@ -272,10 +305,6 @@ export class WorldMap {
             traveledLength += segment.length;
             const endColor = this.routeColor(traveledLength / totalLength);
             return {
-                id: segment.id,
-                d: segment.d,
-                start: segment.start,
-                end: segment.end,
                 startColor,
                 endColor,
             };
@@ -285,7 +314,10 @@ export class WorldMap {
             d: path,
             length: totalLength,
             duration: this.routeAnimationDuration(totalLength),
-            segments: coloredSegments,
+            start: route[0],
+            end: last,
+            startColor: coloredSegments[0].startColor,
+            endColor: coloredSegments.at(-1)!.endColor,
         };
     }
 

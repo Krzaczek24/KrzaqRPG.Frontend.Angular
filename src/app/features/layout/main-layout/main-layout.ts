@@ -4,8 +4,12 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { interval } from 'rxjs';
 import { AuthSessionService, formatDuration } from '../../../core/auth-session';
 import { DateTimeFormatService } from '../../../core/date-time-format';
+import { HeroMarkerService } from '../../../core/hero-marker';
 import { I18nService } from '../../../core/i18n/i18n.service';
 import { ThemeService } from '../../../core/theme';
+import { TravelEndMarkerService } from '../../../core/travel-end-marker';
+import { TravelPointMarkerService } from '../../../core/travel-point-marker';
+import { TravelStartMarkerService } from '../../../core/travel-start-marker';
 import { TravelRouteStop, WorldMapDataService } from '../../main/world-map/world-map-data.service';
 import { AvailablePathDto } from '../../../core/api/api-client';
 import { OptionsSectionService } from '../../main/options/options-section.service';
@@ -22,6 +26,10 @@ export class MainLayout {
     public readonly i18n = inject(I18nService);
     public readonly dateTimeFormats = inject(DateTimeFormatService);
     public readonly theme = inject(ThemeService);
+    public readonly heroMarker = inject(HeroMarkerService);
+    public readonly travelEndMarker = inject(TravelEndMarkerService);
+    public readonly travelPointMarkers = inject(TravelPointMarkerService);
+    public readonly travelStartMarker = inject(TravelStartMarkerService);
     public readonly worldMapData = inject(WorldMapDataService);
     public readonly optionsSections = inject(OptionsSectionService);
     private readonly authSession = inject(AuthSessionService);
@@ -103,16 +111,31 @@ export class MainLayout {
         }
     }
 
-    public routeDotColor(status: TravelRouteStop['status']): string {
-        switch (status) {
-            case 'current':
-                return '#43a047';
-            case 'destination':
-                return '#e5484d';
-            case 'visited':
-                return '#858585';
-            case 'upcoming':
-                return '#f5f5f5';
+    public routeMarkerImage(stop: TravelRouteStop, index: number): string | null {
+        if (stop.status === 'current') {
+            return this.heroMarker.selectedMarkerImage;
         }
+
+        if (stop.status === 'destination') {
+            return this.travelEndMarker.displayOnList()
+                ? this.travelEndMarker.selectedMarkerImage
+                : null;
+        }
+
+        if (stop.status === 'visited') {
+            if (index === 0) {
+                return this.travelStartMarker.displayOnList()
+                    ? this.travelStartMarker.selectedMarkerImage
+                    : null;
+            }
+
+            return this.travelPointMarkers.visitedOnList()
+                ? this.travelPointMarkers.visitedMarkerImage
+                : null;
+        }
+
+        return this.travelPointMarkers.remainingOnList()
+            ? this.travelPointMarkers.remainingMarkerImage
+            : null;
     }
 }

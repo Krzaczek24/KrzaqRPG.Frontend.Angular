@@ -3,11 +3,12 @@ import { I18nService } from './i18n/i18n.service';
 
 export const TIME_FORMAT_STORAGE_KEY = 'krzaq-rpg:time-format';
 export const DATE_FORMAT_STORAGE_KEY = 'krzaq-rpg:date-format';
+export const TIME_BEFORE_DATE_STORAGE_KEY = 'krzaq-rpg:time-before-date';
 
 export const TIME_FORMATS = ['12-hour', '24-hour'] as const;
 export type TimeFormat = (typeof TIME_FORMATS)[number];
 
-export const DATE_FORMATS = ['dd/mm/yyyy', 'mmm dd, yyyy', 'dd mmm yyyy'] as const;
+export const DATE_FORMATS = ['mmm d, yyyy', 'd.mm.yyyy', 'd mmm yyyy', 'yyyy-mm-dd'] as const;
 export type DateFormat = (typeof DATE_FORMATS)[number];
 
 function isTimeFormat(value: string | null): value is TimeFormat {
@@ -25,7 +26,27 @@ function readTimeFormat(): TimeFormat {
 
 function readDateFormat(): DateFormat {
     const savedFormat = localStorage.getItem(DATE_FORMAT_STORAGE_KEY);
-    return isDateFormat(savedFormat) ? savedFormat : 'dd/mm/yyyy';
+    if (isDateFormat(savedFormat)) {
+        return savedFormat;
+    }
+
+    const migratedFormat: Partial<Record<string, DateFormat>> = {
+        'dd/mm/yyyy': 'd.mm.yyyy',
+        'dd.mm.yyyy': 'd.mm.yyyy',
+        'mmm dd, yyyy': 'mmm d, yyyy',
+        'dd mmm yyyy': 'd mmm yyyy',
+    };
+    const migrated = savedFormat ? migratedFormat[savedFormat] : undefined;
+    if (migrated) {
+        localStorage.setItem(DATE_FORMAT_STORAGE_KEY, migrated);
+        return migrated;
+    }
+
+    return 'd.mm.yyyy';
+}
+
+function readTimeBeforeDate(): boolean {
+    return localStorage.getItem(TIME_BEFORE_DATE_STORAGE_KEY) === 'true';
 }
 
 @Injectable({ providedIn: 'root' })
@@ -33,6 +54,7 @@ export class DateTimeFormatService {
     private readonly i18n = inject(I18nService);
     public readonly timeFormat = signal(readTimeFormat());
     public readonly dateFormat = signal(readDateFormat());
+    public readonly timeBeforeDate = signal(readTimeBeforeDate());
 
     public setTimeFormat(value: string): void {
         if (isTimeFormat(value)) {
@@ -46,6 +68,11 @@ export class DateTimeFormatService {
             this.dateFormat.set(value);
             localStorage.setItem(DATE_FORMAT_STORAGE_KEY, value);
         }
+    }
+
+    public setTimeBeforeDate(value: boolean): void {
+        this.timeBeforeDate.set(value);
+        localStorage.setItem(TIME_BEFORE_DATE_STORAGE_KEY, String(value));
     }
 
     public formatTime(date: Date, includeSeconds = false): string {
@@ -64,27 +91,34 @@ export class DateTimeFormatService {
     public formatDate(date: Date): string {
         const day = String(date.getDate()).padStart(2, '0');
         const month = String(date.getMonth() + 1).padStart(2, '0');
+        const unpaddedDay = String(date.getDate());
         const year = String(date.getFullYear());
 
         switch (this.dateFormat()) {
-            case 'dd/mm/yyyy':
-                return `${day}/${month}/${year}`;
-            case 'mmm dd, yyyy': {
+            case 'mmm d, yyyy': {
                 const monthName = date.toLocaleDateString(this.i18n.language(), {
                     month: 'short',
                 });
-                return `${monthName} ${day}, ${year}`;
+                return `${monthName} ${unpaddedDay}, ${year}`;
             }
-            case 'dd mmm yyyy': {
+            case 'd.mm.yyyy':
+                return `${unpaddedDay}.${month}.${year}`;
+            case 'd mmm yyyy': {
                 const monthName = date.toLocaleDateString(this.i18n.language(), {
                     month: 'short',
                 });
-                return `${day} ${monthName} ${year}`;
+                return `${unpaddedDay} ${monthName} ${year}`;
             }
+            case 'yyyy-mm-dd':
+                return `${year}-${month}-${day}`;
         }
     }
 
     public formatDateTime(date: Date): string {
-        return `${this.formatDate(date)} ${this.formatTime(date)}`;
+        const formattedDate = this.formatDate(date);
+        const formattedTime = this.formatTime(date);
+        return this.timeBeforeDate()
+            ? `${formattedTime} ${formattedDate}`
+            : `${formattedDate} ${formattedTime}`;
     }
 }

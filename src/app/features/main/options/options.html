@@ -1,269 +1,261 @@
 <section class="options-page" aria-labelledby="options-title">
     <h1 id="options-title">{{ i18n.text.options }}</h1>
-    @if (optionsSections.selectedSection() === 'personalization') {
-        <section class="options-page__group" aria-labelledby="personalization-title">
-            <h2 class="options-page__section-title" id="personalization-title">
-                {{ i18n.text.personalizationSectionLabel }}
+    @if (optionsSections.selectedSection() === 'hero-marker') {
+        <section class="options-page__group" aria-labelledby="hero-marker-section-title">
+            <h2 class="options-page__section-title" id="hero-marker-section-title">
+                {{ i18n.text.heroMarkerSectionLabel }}
             </h2>
             <div class="options-page__settings appearance-controls">
-                <section class="options-page__subgroup" aria-labelledby="hero-options-title">
-                    <h3 class="options-page__subgroup-title" id="hero-options-title">
-                        {{ i18n.text.heroOptionsGroupLabel }}
-                    </h3>
-                    <div class="options-page__subgroup-settings">
-                        <div class="appearance-control hero-marker-picker">
-                            <span class="appearance-control__label">
-                                {{ i18n.text.heroMarkerLabel }}
-                            </span>
-                            <div class="appearance-dropdown hero-marker-dropdown">
-                                <button
-                                    class="game-button appearance-dropdown__trigger"
-                                    type="button"
-                                    aria-controls="hero-marker-options"
-                                    [attr.aria-expanded]="openDropdown === 'heroMarker'"
-                                    [attr.aria-label]="
-                                        i18n.text.heroMarkerLabel + ': ' + selectedHeroMarkerLabel
-                                    "
-                                    (click)="toggleDropdown('heroMarker'); $event.stopPropagation()"
-                                >
-                                    <span class="hero-marker-selection">
-                                        <img
-                                            class="hero-marker-selection__image"
-                                            [src]="heroMarker.selectedMarkerImage"
-                                            alt=""
-                                            aria-hidden="true"
-                                        />
-                                        <span>{{ selectedHeroMarkerLabel }}</span>
-                                    </span>
-                                    <span
-                                        class="appearance-dropdown__chevron"
-                                        [class.appearance-dropdown__chevron--open]="
-                                            openDropdown === 'heroMarker'
-                                        "
-                                        aria-hidden="true"
-                                    ></span>
-                                </button>
-                                @if (openDropdown === 'heroMarker') {
-                                    <div
-                                        class="appearance-dropdown__menu"
-                                        id="hero-marker-options"
-                                        role="listbox"
-                                        [attr.aria-label]="i18n.text.heroMarkerLabel"
-                                        (click)="$event.stopPropagation()"
-                                    >
-                                        @for (option of heroMarkerOptions; track option.value) {
-                                            <button
-                                                class="appearance-dropdown__option hero-marker-option"
-                                                type="button"
-                                                role="option"
-                                                [attr.aria-selected]="
-                                                    heroMarker.selectedMarker() === option.value
-                                                "
-                                                [attr.data-hero-marker]="option.value"
-                                                (click)="selectHeroMarker(option.value)"
-                                            >
-                                                <img
-                                                    class="hero-marker-option__image"
-                                                    [src]="option.image"
-                                                    alt=""
-                                                    aria-hidden="true"
-                                                    loading="lazy"
-                                                />
-                                                <span>{{ option.label }}</span>
-                                                @if (heroMarker.selectedMarker() === option.value) {
-                                                    <span
-                                                        class="appearance-dropdown__check"
-                                                        aria-hidden="true"
-                                                        >✓</span
-                                                    >
-                                                }
-                                            </button>
-                                        }
-                                    </div>
-                                }
-                            </div>
-                        </div>
-                        <div class="appearance-control hero-marker-backdrop-picker">
-                            <span class="appearance-control__label">
-                                {{ i18n.text.heroMarkerBackdropLabel }}
-                            </span>
-                            <div class="appearance-dropdown">
-                                <button
-                                    class="game-button appearance-dropdown__trigger"
-                                    type="button"
-                                    aria-controls="hero-marker-backdrop-options"
-                                    [attr.aria-expanded]="openDropdown === 'heroMarkerBackdrop'"
-                                    [attr.aria-label]="
-                                        i18n.text.heroMarkerBackdropLabel +
-                                        ': ' +
-                                        selectedHeroMarkerBackdropLabel
-                                    "
-                                    (click)="
-                                        toggleDropdown('heroMarkerBackdrop');
-                                        $event.stopPropagation()
-                                    "
-                                >
-                                    <span>{{ selectedHeroMarkerBackdropLabel }}</span>
-                                    <span
-                                        class="appearance-dropdown__chevron"
-                                        [class.appearance-dropdown__chevron--open]="
-                                            openDropdown === 'heroMarkerBackdrop'
-                                        "
-                                        aria-hidden="true"
-                                    ></span>
-                                </button>
-                                @if (openDropdown === 'heroMarkerBackdrop') {
-                                    <div
-                                        class="appearance-dropdown__menu"
-                                        id="hero-marker-backdrop-options"
-                                        role="listbox"
-                                        [attr.aria-label]="i18n.text.heroMarkerBackdropLabel"
-                                        (click)="$event.stopPropagation()"
-                                    >
-                                        @for (
-                                            option of heroMarkerBackdropOptions;
-                                            track option.value
-                                        ) {
-                                            <button
-                                                class="appearance-dropdown__option"
-                                                type="button"
-                                                role="option"
-                                                [attr.aria-selected]="
-                                                    heroMarkerBackdrop.mode() === option.value
-                                                "
-                                                [attr.data-hero-marker-backdrop]="option.value"
-                                                (click)="selectHeroMarkerBackdrop(option.value)"
-                                            >
-                                                <span>{{ option.label }}</span>
-                                                @if (heroMarkerBackdrop.mode() === option.value) {
-                                                    <span
-                                                        class="appearance-dropdown__check"
-                                                        aria-hidden="true"
-                                                        >✓</span
-                                                    >
-                                                }
-                                            </button>
-                                        }
-                                    </div>
-                                }
-                            </div>
-                        </div>
-                        <div class="appearance-control hero-marker-background-transparency">
-                            <label
-                                class="appearance-control__label"
-                                for="hero-marker-background-transparency"
+                <div class="options-page__subgroup-settings">
+                    <div class="appearance-control hero-marker-picker">
+                        <span class="appearance-control__label">
+                            {{ i18n.text.heroMarkerLabel }}
+                        </span>
+                        <div class="appearance-dropdown hero-marker-dropdown">
+                            <button
+                                class="game-button appearance-dropdown__trigger"
+                                type="button"
+                                aria-controls="hero-marker-options"
+                                [attr.aria-expanded]="openDropdown === 'heroMarker'"
+                                [attr.aria-label]="
+                                    i18n.text.heroMarkerLabel + ': ' + selectedHeroMarkerLabel
+                                "
+                                (click)="toggleDropdown('heroMarker'); $event.stopPropagation()"
                             >
-                                {{ i18n.text.heroMarkerBackgroundTransparencyLabel }}
-                            </label>
-                            <div class="hero-marker-background-transparency__control">
-                                <input
-                                    id="hero-marker-background-transparency"
-                                    type="range"
-                                    min="0"
-                                    max="100"
-                                    step="5"
-                                    [value]="heroMarkerBackdrop.backgroundTransparency()"
-                                    [disabled]="!heroMarkerBackdrop.hasBackground"
-                                    (input)="onHeroMarkerBackgroundTransparencyInput($event)"
-                                />
-                                <output for="hero-marker-background-transparency">
-                                    {{ heroMarkerBackdrop.backgroundTransparency() }}%
-                                </output>
-                            </div>
-                        </div>
-                        <label class="appearance-control hero-marker-route-preview">
-                            <span class="appearance-control__label">
-                                {{ i18n.text.heroMarkerRoutePreviewLabel }}
-                            </span>
-                            <input
-                                type="checkbox"
-                                [checked]="heroMarkerRoutePreview.enabled()"
-                                (change)="onHeroMarkerRoutePreviewChange($event)"
-                            />
-                            <span
-                                class="hero-marker-route-preview__indicator"
-                                aria-hidden="true"
-                            ></span>
-                        </label>
-                    </div>
-                </section>
-                <section class="options-page__subgroup" aria-labelledby="travel-options-title">
-                    <h3 class="options-page__subgroup-title" id="travel-options-title">
-                        {{ i18n.text.travelOptionsGroupLabel }}
-                    </h3>
-                    <div class="options-page__subgroup-settings">
-                        <div class="appearance-control travel-intermediate-marker-picker">
-                            <span class="appearance-control__label">
-                                {{ i18n.text.travelIntermediateMarkerLabel }}
-                            </span>
-                            <div class="appearance-dropdown">
-                                <button
-                                    class="game-button appearance-dropdown__trigger"
-                                    type="button"
-                                    aria-controls="travel-intermediate-marker-options"
-                                    [attr.aria-expanded]="
-                                        openDropdown === 'travelIntermediateMarker'
+                                <span class="hero-marker-selection">
+                                    <img
+                                        class="hero-marker-selection__image"
+                                        [src]="heroMarker.selectedMarkerImage"
+                                        alt=""
+                                        aria-hidden="true"
+                                    />
+                                    <span>{{ selectedHeroMarkerLabel }}</span>
+                                </span>
+                                <span
+                                    class="appearance-dropdown__chevron"
+                                    [class.appearance-dropdown__chevron--open]="
+                                        openDropdown === 'heroMarker'
                                     "
-                                    [attr.aria-label]="
-                                        i18n.text.travelIntermediateMarkerLabel +
-                                        ': ' +
-                                        selectedTravelIntermediateMarkerLabel
-                                    "
-                                    (click)="
-                                        toggleDropdown('travelIntermediateMarker');
-                                        $event.stopPropagation()
-                                    "
+                                    aria-hidden="true"
+                                ></span>
+                            </button>
+                            @if (openDropdown === 'heroMarker') {
+                                <div
+                                    class="appearance-dropdown__menu"
+                                    id="hero-marker-options"
+                                    role="listbox"
+                                    [attr.aria-label]="i18n.text.heroMarkerLabel"
+                                    (click)="$event.stopPropagation()"
                                 >
-                                    <span class="hero-marker-selection">
-                                        @if (
-                                            travelIntermediateMarker.selectedMarkerImage;
-                                            as image
-                                        ) {
+                                    @for (option of heroMarkerOptions; track option.value) {
+                                        <button
+                                            class="appearance-dropdown__option hero-marker-option"
+                                            type="button"
+                                            role="option"
+                                            [attr.aria-selected]="
+                                                heroMarker.selectedMarker() === option.value
+                                            "
+                                            [attr.data-hero-marker]="option.value"
+                                            (click)="selectHeroMarker(option.value)"
+                                        >
+                                            <img
+                                                class="hero-marker-option__image"
+                                                [src]="option.image"
+                                                alt=""
+                                                aria-hidden="true"
+                                                loading="lazy"
+                                            />
+                                            <span>{{ option.label }}</span>
+                                            @if (heroMarker.selectedMarker() === option.value) {
+                                                <span
+                                                    class="appearance-dropdown__check"
+                                                    aria-hidden="true"
+                                                    >✓</span
+                                                >
+                                            }
+                                        </button>
+                                    }
+                                </div>
+                            }
+                        </div>
+                    </div>
+                    <div class="appearance-control hero-marker-backdrop-picker">
+                        <span class="appearance-control__label">
+                            {{ i18n.text.heroMarkerBackdropLabel }}
+                        </span>
+                        <div class="appearance-dropdown">
+                            <button
+                                class="game-button appearance-dropdown__trigger"
+                                type="button"
+                                aria-controls="hero-marker-backdrop-options"
+                                [attr.aria-expanded]="openDropdown === 'heroMarkerBackdrop'"
+                                [attr.aria-label]="
+                                    i18n.text.heroMarkerBackdropLabel +
+                                    ': ' +
+                                    selectedHeroMarkerBackdropLabel
+                                "
+                                (click)="
+                                    toggleDropdown('heroMarkerBackdrop'); $event.stopPropagation()
+                                "
+                            >
+                                <span>{{ selectedHeroMarkerBackdropLabel }}</span>
+                                <span
+                                    class="appearance-dropdown__chevron"
+                                    [class.appearance-dropdown__chevron--open]="
+                                        openDropdown === 'heroMarkerBackdrop'
+                                    "
+                                    aria-hidden="true"
+                                ></span>
+                            </button>
+                            @if (openDropdown === 'heroMarkerBackdrop') {
+                                <div
+                                    class="appearance-dropdown__menu"
+                                    id="hero-marker-backdrop-options"
+                                    role="listbox"
+                                    [attr.aria-label]="i18n.text.heroMarkerBackdropLabel"
+                                    (click)="$event.stopPropagation()"
+                                >
+                                    @for (option of heroMarkerBackdropOptions; track option.value) {
+                                        <button
+                                            class="appearance-dropdown__option"
+                                            type="button"
+                                            role="option"
+                                            [attr.aria-selected]="
+                                                heroMarkerBackdrop.mode() === option.value
+                                            "
+                                            [attr.data-hero-marker-backdrop]="option.value"
+                                            (click)="selectHeroMarkerBackdrop(option.value)"
+                                        >
+                                            <span>{{ option.label }}</span>
+                                            @if (heroMarkerBackdrop.mode() === option.value) {
+                                                <span
+                                                    class="appearance-dropdown__check"
+                                                    aria-hidden="true"
+                                                    >✓</span
+                                                >
+                                            }
+                                        </button>
+                                    }
+                                </div>
+                            }
+                        </div>
+                    </div>
+                    <div class="appearance-control hero-marker-background-transparency">
+                        <label
+                            class="appearance-control__label"
+                            for="hero-marker-background-transparency"
+                        >
+                            {{ i18n.text.heroMarkerBackgroundTransparencyLabel }}
+                        </label>
+                        <div class="hero-marker-background-transparency__control">
+                            <input
+                                id="hero-marker-background-transparency"
+                                type="range"
+                                min="0"
+                                max="100"
+                                step="5"
+                                [value]="heroMarkerBackdrop.backgroundTransparency()"
+                                [disabled]="!heroMarkerBackdrop.hasBackground"
+                                (input)="onHeroMarkerBackgroundTransparencyInput($event)"
+                            />
+                            <output for="hero-marker-background-transparency">
+                                {{ heroMarkerBackdrop.backgroundTransparency() }}%
+                            </output>
+                        </div>
+                    </div>
+                    <label class="appearance-control hero-marker-route-preview">
+                        <span class="appearance-control__label">
+                            {{ i18n.text.heroMarkerRoutePreviewLabel }}
+                        </span>
+                        <input
+                            type="checkbox"
+                            [checked]="heroMarkerRoutePreview.enabled()"
+                            (change)="onHeroMarkerRoutePreviewChange($event)"
+                        />
+                        <span
+                            class="hero-marker-route-preview__indicator"
+                            aria-hidden="true"
+                        ></span>
+                    </label>
+                </div>
+            </div>
+        </section>
+    } @else if (optionsSections.selectedSection() === 'travel-markers') {
+        <section class="options-page__group" aria-labelledby="travel-markers-section-title">
+            <h2 class="options-page__section-title" id="travel-markers-section-title">
+                {{ i18n.text.travelMarkersSectionLabel }}
+            </h2>
+            <div class="options-page__settings appearance-controls">
+                <div
+                    class="travel-marker-grid"
+                    role="table"
+                    [attr.aria-label]="i18n.text.travelMarkersSectionLabel"
+                >
+                    <div class="travel-marker-grid__row travel-marker-grid__row--header" role="row">
+                        <span role="presentation" aria-hidden="true"></span>
+                        <span role="columnheader">{{ i18n.text.travelMarkerIconColumnLabel }}</span>
+                        <span role="columnheader">{{ i18n.text.travelMarkerDisplayLabel }}</span>
+                    </div>
+                    @for (row of travelMarkerRows; track row.id) {
+                        <div
+                            class="travel-marker-grid__row"
+                            role="row"
+                            [attr.data-travel-marker-row]="row.id"
+                        >
+                            <span class="travel-marker-grid__label" role="cell">{{
+                                row.label
+                            }}</span>
+                            <div class="appearance-control travel-marker-grid__marker" role="cell">
+                                <div class="appearance-dropdown">
+                                    <button
+                                        class="game-button appearance-dropdown__trigger"
+                                        type="button"
+                                        [attr.aria-controls]="'travel-marker-options-' + row.id"
+                                        [attr.aria-expanded]="openDropdown === row.markerDropdown"
+                                        [attr.aria-label]="row.label + ': ' + row.markerLabel"
+                                        (click)="
+                                            toggleDropdown(row.markerDropdown);
+                                            $event.stopPropagation()
+                                        "
+                                    >
+                                        <span class="hero-marker-selection">
                                             <img
                                                 class="hero-marker-selection__image"
-                                                [src]="image"
+                                                [src]="heroMarker.imagePathFor(row.marker)"
                                                 alt=""
                                                 aria-hidden="true"
                                             />
-                                        }
-                                        <span>{{ selectedTravelIntermediateMarkerLabel }}</span>
-                                    </span>
-                                    <span
-                                        class="appearance-dropdown__chevron"
-                                        [class.appearance-dropdown__chevron--open]="
-                                            openDropdown === 'travelIntermediateMarker'
-                                        "
-                                        aria-hidden="true"
-                                    ></span>
-                                </button>
-                                @if (openDropdown === 'travelIntermediateMarker') {
-                                    <div
-                                        class="appearance-dropdown__menu"
-                                        id="travel-intermediate-marker-options"
-                                        role="listbox"
-                                        [attr.aria-label]="i18n.text.travelIntermediateMarkerLabel"
-                                        (click)="$event.stopPropagation()"
-                                    >
-                                        @for (
-                                            option of travelIntermediateMarkerOptions;
-                                            track option.value
-                                        ) {
-                                            <button
-                                                class="appearance-dropdown__option hero-marker-option"
-                                                type="button"
-                                                role="option"
-                                                [attr.aria-selected]="
-                                                    travelIntermediateMarker.selectedMarker() ===
-                                                    option.value
-                                                "
-                                                [attr.data-travel-intermediate-marker]="
-                                                    option.value
-                                                "
-                                                (click)="
-                                                    selectTravelIntermediateMarker(option.value)
-                                                "
-                                            >
-                                                @if (option.image) {
+                                            <span>{{ row.markerLabel }}</span>
+                                        </span>
+                                        <span
+                                            class="appearance-dropdown__chevron"
+                                            [class.appearance-dropdown__chevron--open]="
+                                                openDropdown === row.markerDropdown
+                                            "
+                                            aria-hidden="true"
+                                        ></span>
+                                    </button>
+                                    @if (openDropdown === row.markerDropdown) {
+                                        <div
+                                            class="appearance-dropdown__menu hero-marker-option-list"
+                                            [id]="'travel-marker-options-' + row.id"
+                                            role="listbox"
+                                            [attr.aria-label]="row.label"
+                                            (click)="$event.stopPropagation()"
+                                        >
+                                            @for (option of heroMarkerOptions; track option.value) {
+                                                <button
+                                                    class="appearance-dropdown__option hero-marker-option"
+                                                    type="button"
+                                                    role="option"
+                                                    [attr.aria-selected]="
+                                                        row.marker === option.value
+                                                    "
+                                                    [attr.data-travel-marker-option]="option.value"
+                                                    (click)="
+                                                        selectTravelMarker(row.id, option.value)
+                                                    "
+                                                >
                                                     <img
                                                         class="hero-marker-option__image"
                                                         [src]="option.image"
@@ -271,106 +263,91 @@
                                                         aria-hidden="true"
                                                         loading="lazy"
                                                     />
-                                                }
-                                                <span>{{ option.label }}</span>
-                                                @if (
-                                                    travelIntermediateMarker.selectedMarker() ===
-                                                    option.value
-                                                ) {
-                                                    <span
-                                                        class="appearance-dropdown__check"
-                                                        aria-hidden="true"
-                                                        >✓</span
-                                                    >
-                                                }
-                                            </button>
-                                        }
-                                    </div>
-                                }
+                                                    <span>{{ option.label }}</span>
+                                                    @if (row.marker === option.value) {
+                                                        <span
+                                                            class="appearance-dropdown__check"
+                                                            aria-hidden="true"
+                                                            >✓</span
+                                                        >
+                                                    }
+                                                </button>
+                                            }
+                                        </div>
+                                    }
+                                </div>
                             </div>
-                        </div>
-                        <div class="appearance-control travel-end-marker-picker">
-                            <span class="appearance-control__label">
-                                {{ i18n.text.travelEndMarkerLabel }}
-                            </span>
-                            <div class="appearance-dropdown travel-end-marker-dropdown">
-                                <button
-                                    class="game-button appearance-dropdown__trigger"
-                                    type="button"
-                                    aria-controls="travel-end-marker-options"
-                                    [attr.aria-expanded]="openDropdown === 'travelEndMarker'"
-                                    [attr.aria-label]="
-                                        i18n.text.travelEndMarkerLabel +
-                                        ': ' +
-                                        selectedTravelEndMarkerLabel
-                                    "
-                                    (click)="
-                                        toggleDropdown('travelEndMarker'); $event.stopPropagation()
-                                    "
-                                >
-                                    <span class="hero-marker-selection">
-                                        <img
-                                            class="hero-marker-selection__image"
-                                            [src]="travelEndMarker.selectedMarkerImage"
-                                            alt=""
-                                            aria-hidden="true"
-                                        />
-                                        <span>{{ selectedTravelEndMarkerLabel }}</span>
-                                    </span>
-                                    <span
-                                        class="appearance-dropdown__chevron"
-                                        [class.appearance-dropdown__chevron--open]="
-                                            openDropdown === 'travelEndMarker'
+                            <div class="appearance-control travel-marker-grid__display" role="cell">
+                                <div class="appearance-dropdown">
+                                    <button
+                                        class="game-button appearance-dropdown__trigger"
+                                        type="button"
+                                        [attr.aria-controls]="
+                                            'travel-marker-display-options-' + row.id
                                         "
-                                        aria-hidden="true"
-                                    ></span>
-                                </button>
-                                @if (openDropdown === 'travelEndMarker') {
-                                    <div
-                                        class="appearance-dropdown__menu"
-                                        id="travel-end-marker-options"
-                                        role="listbox"
-                                        [attr.aria-label]="i18n.text.travelEndMarkerLabel"
-                                        (click)="$event.stopPropagation()"
+                                        [attr.aria-expanded]="openDropdown === row.displayDropdown"
+                                        [attr.aria-label]="row.label + ': ' + row.displayLabel"
+                                        (click)="
+                                            toggleDropdown(row.displayDropdown);
+                                            $event.stopPropagation()
+                                        "
                                     >
-                                        @for (option of heroMarkerOptions; track option.value) {
-                                            <button
-                                                class="appearance-dropdown__option hero-marker-option"
-                                                type="button"
-                                                role="option"
-                                                [attr.aria-selected]="
-                                                    travelEndMarker.selectedMarker() ===
-                                                    option.value
-                                                "
-                                                [attr.data-travel-end-marker]="option.value"
-                                                (click)="selectTravelEndMarker(option.value)"
-                                            >
-                                                <img
-                                                    class="hero-marker-option__image"
-                                                    [src]="option.image"
-                                                    alt=""
-                                                    aria-hidden="true"
-                                                    loading="lazy"
-                                                />
-                                                <span>{{ option.label }}</span>
-                                                @if (
-                                                    travelEndMarker.selectedMarker() ===
-                                                    option.value
-                                                ) {
-                                                    <span
-                                                        class="appearance-dropdown__check"
-                                                        aria-hidden="true"
-                                                        >✓</span
-                                                    >
-                                                }
-                                            </button>
-                                        }
-                                    </div>
-                                }
+                                        <span>{{ row.displayLabel }}</span>
+                                        <span
+                                            class="appearance-dropdown__chevron"
+                                            [class.appearance-dropdown__chevron--open]="
+                                                openDropdown === row.displayDropdown
+                                            "
+                                            aria-hidden="true"
+                                        ></span>
+                                    </button>
+                                    @if (openDropdown === row.displayDropdown) {
+                                        <div
+                                            class="appearance-dropdown__menu"
+                                            [id]="'travel-marker-display-options-' + row.id"
+                                            role="listbox"
+                                            [attr.aria-label]="
+                                                row.label +
+                                                ': ' +
+                                                i18n.text.travelMarkerDisplayLabel
+                                            "
+                                            (click)="$event.stopPropagation()"
+                                        >
+                                            @for (
+                                                option of travelMarkerDisplayOptions;
+                                                track option.value
+                                            ) {
+                                                <button
+                                                    class="appearance-dropdown__option"
+                                                    type="button"
+                                                    role="option"
+                                                    [attr.aria-selected]="
+                                                        row.display === option.value
+                                                    "
+                                                    [attr.data-travel-marker-display-option]="
+                                                        option.value
+                                                    "
+                                                    (click)="
+                                                        setTravelMarkerDisplay(row.id, option.value)
+                                                    "
+                                                >
+                                                    <span>{{ option.label }}</span>
+                                                    @if (row.display === option.value) {
+                                                        <span
+                                                            class="appearance-dropdown__check"
+                                                            aria-hidden="true"
+                                                            >✓</span
+                                                        >
+                                                    }
+                                                </button>
+                                            }
+                                        </div>
+                                    }
+                                </div>
                             </div>
                         </div>
-                    </div>
-                </section>
+                    }
+                </div>
             </div>
         </section>
     } @else {
@@ -387,7 +364,9 @@
                     ' / ' +
                     i18n.text.timeFormatLabel +
                     ' / ' +
-                    i18n.text.dateFormatLabel
+                    i18n.text.dateFormatLabel +
+                    ' / ' +
+                    i18n.text.timeBeforeDateLabel
                 "
             >
                 <div class="appearance-control palette-picker">
@@ -626,6 +605,18 @@
                         }
                     </div>
                 </div>
+
+                <label class="appearance-control time-before-date">
+                    <span class="appearance-control__label">
+                        {{ i18n.text.timeBeforeDateLabel }}
+                    </span>
+                    <input
+                        type="checkbox"
+                        [checked]="dateTimeFormats.timeBeforeDate()"
+                        (change)="onTimeBeforeDateChange($event)"
+                    />
+                    <span class="time-before-date__indicator" aria-hidden="true"></span>
+                </label>
             </div>
         </section>
     }

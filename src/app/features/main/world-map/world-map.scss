@@ -106,6 +106,7 @@
     fill: none;
     stroke-linecap: round;
     stroke-linejoin: round;
+    stroke-dasharray: 1.2 1.6;
 }
 
 .world-map__route-outline {
@@ -120,7 +121,7 @@
 }
 
 .world-map__available-path-group {
-    opacity: 0.75;
+    opacity: 1;
     transition: opacity 140ms ease;
 }
 
@@ -138,7 +139,7 @@
     stroke-linecap: round;
     stroke-linejoin: round;
     pointer-events: none;
-    stroke-dasharray: 1.2 1.2;
+    stroke-dasharray: 0.01 1.2;
 }
 
 .world-map__available-path-outline {
@@ -151,6 +152,17 @@
     stroke: #765033;
     stroke-opacity: 1;
     stroke-width: 0.42;
+}
+
+.world-map__available-path-outline,
+.world-map__available-path {
+    animation: world-map-available-path-breathe 2.4s ease-in-out infinite;
+}
+
+.world-map__available-path-group--active .world-map__available-path-outline,
+.world-map__available-path-group--active .world-map__available-path {
+    stroke-dasharray: 1.2 1.6;
+    animation-name: world-map-available-path-hover-breathe;
 }
 
 .world-map__available-path-pulse-outline,
@@ -187,6 +199,28 @@
 
     to {
         stroke-dashoffset: -100;
+    }
+}
+
+@keyframes world-map-available-path-breathe {
+    0%,
+    100% {
+        stroke-opacity: 0.25;
+    }
+
+    50% {
+        stroke-opacity: 1;
+    }
+}
+
+@keyframes world-map-available-path-hover-breathe {
+    0%,
+    100% {
+        stroke-opacity: 0.5;
+    }
+
+    50% {
+        stroke-opacity: 1;
     }
 }
 
@@ -450,6 +484,11 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+    .world-map__available-path-group .world-map__available-path-outline,
+    .world-map__available-path-group .world-map__available-path {
+        animation: none;
+    }
+
     .world-map__available-path-pulse-outline,
     .world-map__available-path-pulse {
         animation: none;
