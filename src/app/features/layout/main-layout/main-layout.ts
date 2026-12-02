@@ -1,8 +1,9 @@
-import { Component, DestroyRef, inject, signal } from '@angular/core';
+import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { interval } from 'rxjs';
 import { AuthSessionService, formatDuration } from '../../../core/auth-session';
+import { DateTimeFormatService } from '../../../core/date-time-format';
 import { I18nService } from '../../../core/i18n/i18n.service';
 import { ThemeService } from '../../../core/theme';
 import { TravelRouteStop, WorldMapDataService } from '../../main/world-map/world-map-data.service';
@@ -18,10 +19,14 @@ export class MainLayout {
     public router = inject(Router);
     private readonly destroyRef = inject(DestroyRef);
     public readonly i18n = inject(I18nService);
+    public readonly dateTimeFormats = inject(DateTimeFormatService);
     public readonly theme = inject(ThemeService);
     public readonly worldMapData = inject(WorldMapDataService);
     private readonly authSession = inject(AuthSessionService);
-    public readonly clockTime = signal(this.formatTime(new Date()));
+    private readonly currentTime = signal(new Date());
+    public readonly clockTime = computed(() =>
+        this.dateTimeFormats.formatTime(this.currentTime(), true),
+    );
     public readonly sessionDuration = signal(
         formatDuration(this.authSession.getSessionDurationSeconds()),
     );
@@ -46,7 +51,7 @@ export class MainLayout {
             .pipe(takeUntilDestroyed(this.destroyRef))
             .subscribe(() => {
                 const now = new Date();
-                this.clockTime.set(this.formatTime(now));
+                this.currentTime.set(now);
                 this.sessionDuration.set(
                     formatDuration(this.authSession.getSessionDurationSeconds(now.getTime())),
                 );
@@ -54,15 +59,6 @@ export class MainLayout {
                     formatDuration(this.authSession.getTotalPlaytimeSeconds(now.getTime())),
                 );
             });
-    }
-
-    private formatTime(date: Date): string {
-        return date.toLocaleTimeString('en-GB', {
-            hour: '2-digit',
-            minute: '2-digit',
-            second: '2-digit',
-            hourCycle: 'h23',
-        });
     }
 
     logout() {
@@ -76,17 +72,7 @@ export class MainLayout {
     }
 
     public formatTravelTimestamp(timestamp: Date): string {
-        const date = timestamp.toLocaleDateString('en-GB', {
-            day: '2-digit',
-            month: '2-digit',
-            year: 'numeric',
-        });
-        const time = timestamp.toLocaleTimeString('en-GB', {
-            hour: '2-digit',
-            minute: '2-digit',
-            hourCycle: 'h23',
-        });
-        return `${date} ${time}`;
+        return this.dateTimeFormats.formatDateTime(timestamp);
     }
 
     public routeStatusLabel(status: TravelRouteStop['status']): string {

@@ -2,7 +2,15 @@
     <h1 id="options-title">{{ i18n.text.options }}</h1>
     <section
         class="options-page__settings appearance-controls"
-        [attr.aria-label]="i18n.text.paletteLabel + ' / ' + i18n.text.languageLabel"
+        [attr.aria-label]="
+            i18n.text.paletteLabel +
+            ' / ' +
+            i18n.text.languageLabel +
+            ' / ' +
+            i18n.text.timeFormatLabel +
+            ' / ' +
+            i18n.text.dateFormatLabel
+        "
     >
         <div class="appearance-control palette-picker">
             <span class="appearance-control__label">{{ i18n.text.paletteLabel }}</span>
@@ -115,6 +123,37 @@
                     </div>
                 }
             </div>
+        </div>
+
+        <div class="appearance-control format-picker">
+            <label class="appearance-control__label" for="time-format">
+                {{ i18n.text.timeFormatLabel }}
+            </label>
+            <select
+                class="format-picker__select"
+                id="time-format"
+                [value]="dateTimeFormats.timeFormat()"
+                (change)="selectTimeFormat($event)"
+            >
+                <option value="12-hour">{{ i18n.text.timeFormat12Hour }}</option>
+                <option value="24-hour">{{ i18n.text.timeFormat24Hour }}</option>
+            </select>
+        </div>
+
+        <div class="appearance-control format-picker">
+            <label class="appearance-control__label" for="date-format">
+                {{ i18n.text.dateFormatLabel }}
+            </label>
+            <select
+                class="format-picker__select"
+                id="date-format"
+                [value]="dateTimeFormats.dateFormat()"
+                (change)="selectDateFormat($event)"
+            >
+                <option value="dd/mm/yyyy">dd/mm/yyyy</option>
+                <option value="mmm dd, yyyy">mmm dd, yyyy</option>
+                <option value="dd mmm yyyy">dd mmm yyyy</option>
+            </select>
         </div>
     </section>
 </section>

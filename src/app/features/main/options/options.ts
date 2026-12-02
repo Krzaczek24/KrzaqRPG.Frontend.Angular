@@ -1,4 +1,5 @@
 import { Component, HostListener, inject } from '@angular/core';
+import { DateTimeFormatService } from '../../../core/date-time-format';
 import { I18nService } from '../../../core/i18n/i18n.service';
 import { isLanguage } from '../../../core/i18n/translations';
 import { PALETTES, Palette, ThemeService } from '../../../core/theme';
@@ -11,6 +12,7 @@ import { PALETTES, Palette, ThemeService } from '../../../core/theme';
 })
 export class Options {
     public readonly i18n = inject(I18nService);
+    public readonly dateTimeFormats = inject(DateTimeFormatService);
     public readonly theme = inject(ThemeService);
     public readonly languageOptions = [
         { code: 'pl', label: 'Polski' },
@@ -52,6 +54,18 @@ export class Options {
     public selectLanguage(language: string): void {
         if (isLanguage(language)) {
             this.i18n.setLanguage(language);
+        }
+    }
+
+    public selectTimeFormat(event: Event): void {
+        if (event.target instanceof HTMLSelectElement) {
+            this.dateTimeFormats.setTimeFormat(event.target.value);
+        }
+    }
+
+    public selectDateFormat(event: Event): void {
+        if (event.target instanceof HTMLSelectElement) {
+            this.dateTimeFormats.setDateFormat(event.target.value);
         }
     }
 

@@ -49,6 +49,10 @@ export interface Translations {
     sessionDuration: string;
     totalPlaytime: string;
     paletteLabel: string;
+    timeFormatLabel: string;
+    dateFormatLabel: string;
+    timeFormat12Hour: string;
+    timeFormat24Hour: string;
     paletteArcane: string;
     paletteForest: string;
     paletteEmber: string;

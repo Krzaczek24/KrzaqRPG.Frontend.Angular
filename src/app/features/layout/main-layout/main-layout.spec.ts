@@ -13,6 +13,11 @@ import {
     AUTH_SESSION_STARTED_AT_KEY,
     TOTAL_PLAYTIME_SECONDS_KEY,
 } from '../../../core/auth-session';
+import {
+    DATE_FORMAT_STORAGE_KEY,
+    DateTimeFormatService,
+    TIME_FORMAT_STORAGE_KEY,
+} from '../../../core/date-time-format';
 import { PALETTE_STORAGE_KEY, ThemeService } from '../../../core/theme';
 import { I18nService } from '../../../core/i18n/i18n.service';
 import { MainLayout } from './main-layout';
@@ -103,6 +108,8 @@ describe('MainLayout', () => {
         localStorage.removeItem('krzaq-rpg:language');
         localStorage.removeItem(AUTH_SESSION_STARTED_AT_KEY);
         localStorage.removeItem(TOTAL_PLAYTIME_SECONDS_KEY);
+        localStorage.removeItem(TIME_FORMAT_STORAGE_KEY);
+        localStorage.removeItem(DATE_FORMAT_STORAGE_KEY);
 
         await TestBed.configureTestingModule({
             imports: [MainLayout],
@@ -389,6 +396,28 @@ describe('MainLayout', () => {
             (rightPanel.querySelectorAll('.main-layout__route-dot')[1] as HTMLElement).style
                 .backgroundColor,
         ).toBe('rgb(229, 72, 77)');
+
+        TestBed.inject(I18nService).setLanguage('en');
+        const formats = TestBed.inject(DateTimeFormatService);
+        formats.setTimeFormat('12-hour');
+        formats.setDateFormat('mmm dd, yyyy');
+        fixture.detectChanges();
+        expect(rightPanel.querySelector('.main-layout__travel-start time').textContent).toMatch(
+            /Dec 02, 2026 \d{2}:\d{2} AM/,
+        );
+        expect(fixture.nativeElement.querySelector('.main-layout__clock').textContent).toMatch(
+            /\d{2}:\d{2}:\d{2}\s?(AM|PM)/,
+        );
+
+        formats.setTimeFormat('24-hour');
+        formats.setDateFormat('dd mmm yyyy');
+        fixture.detectChanges();
+        expect(rightPanel.querySelector('.main-layout__travel-start time').textContent).toMatch(
+            /02 Dec 2026 \d{2}:\d{2}/,
+        );
+        expect(fixture.nativeElement.querySelector('.main-layout__clock').textContent).toMatch(
+            /^\d{2}:\d{2}:\d{2}$/,
+        );
     });
 
     it('should keep navigation controls in the header and left side panel', () => {

@@ -26,3 +26,20 @@
     top: calc(100% + 8px);
     bottom: auto;
 }
+
+.options-page .format-picker__select {
+    min-width: 154px;
+    min-height: 34px;
+    padding: 0 10px;
+    border: 1px solid var(--color-border);
+    border-radius: 8px;
+    color: var(--color-text);
+    background: var(--color-surface-raised);
+    font: inherit;
+    font-size: 0.785714rem;
+}
+
+.options-page .format-picker__select:focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+}
