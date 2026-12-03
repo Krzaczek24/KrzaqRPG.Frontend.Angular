@@ -1,0 +1,3 @@
+CRITICAL: You are an autonomous agent operating in Act mode.
+ALWAYS call tools using exact XML tags (e.g. <write_to_file>, <execute_command>).
+NEVER output plain text instructions or code blocks directly in chat when performing file/system actions.
