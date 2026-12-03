@@ -1,10 +1,11 @@
 import { TestBed } from '@angular/core/testing';
-import { of } from 'rxjs';
+import { of, Subject } from 'rxjs';
 import {
     ApiClient,
     AreaDto,
     AvailablePathDto,
     GetCharacterDetailsQueryResult,
+    GetTravelDetailsQueryResult,
 } from '../../../core/api/api-client';
 import { WorldMapDataService } from './world-map-data.service';
 
@@ -21,6 +22,17 @@ describe('WorldMapDataService', () => {
         });
     });
     const cancelTravel = vi.fn(() => of(undefined));
+    const beginTravel = vi.fn(() => of({ id: 501 }));
+    const getCharacterDetails = vi.fn(() =>
+        of(
+            GetCharacterDetailsQueryResult.fromJS({
+                id: 1,
+                name: 'Hero',
+                location: { type: 'Area', id: 1, name: 'Starting area' },
+            }),
+        ),
+    );
+    const getTravelDetails = vi.fn(() => of(GetTravelDetailsQueryResult.fromJS({})));
     const areas = [
         AreaDto.fromJS({ id: 1, name: 'Starting area' }),
         AreaDto.fromJS({ id: 2, name: 'Second area' }),
@@ -72,23 +84,29 @@ describe('WorldMapDataService', () => {
     beforeEach(() => {
         estimateTravel.mockClear();
         cancelTravel.mockClear();
+        beginTravel.mockClear();
+        getCharacterDetails.mockReset().mockReturnValue(
+            of(
+                GetCharacterDetailsQueryResult.fromJS({
+                    id: 1,
+                    name: 'Hero',
+                    location: { type: 'Area', id: 1, name: 'Starting area' },
+                }),
+            ),
+        );
+        getTravelDetails.mockReset().mockReturnValue(of(GetTravelDetailsQueryResult.fromJS({})));
         TestBed.configureTestingModule({
             providers: [
                 {
                     provide: ApiClient,
                     useValue: {
                         getAreas: () => of({ areas }),
-                        getCharacterDetails: () =>
-                            of(
-                                GetCharacterDetailsQueryResult.fromJS({
-                                    id: 1,
-                                    name: 'Hero',
-                                    location: { type: 'Area', id: 1, name: 'Starting area' },
-                                }),
-                            ),
+                        getCharacterDetails,
+                        getTravelDetails,
                         getAreaAvailablePaths: (areaId: number) =>
                             of({ availablePaths: pathsByArea.get(areaId) ?? [] }),
                         estimateTravel,
+                        beginTravel,
                         cancelTravel,
                     },
                 },
@@ -104,6 +122,105 @@ describe('WorldMapDataService', () => {
             }),
         );
         service.availablePaths.set(pathsByArea.get(1) ?? []);
+    });
+
+    it('includes the original start area when loading travel while the hero is on a path', () => {
+        getCharacterDetails.mockReturnValue(
+            of(
+                GetCharacterDetailsQueryResult.fromJS({
+                    id: 1,
+                    name: 'Hero',
+                    currentTravelId: 501,
+                    location: { type: 'Path', id: 23, name: 'Second -> Third' },
+                }),
+            ),
+        );
+        getTravelDetails.mockReturnValue(
+            of(
+                GetTravelDetailsQueryResult.fromJS({
+                    character: {
+                        id: 1,
+                        name: 'Hero',
+                        location: { type: 'Path', id: 23, name: 'Second -> Third' },
+                    },
+                    paths: [
+                        {
+                            id: 12,
+                            name: 'Starting -> Second',
+                            startAreaId: 1,
+                            endAreaId: 2,
+                            travelTime: '00:01:00',
+                        },
+                        {
+                            id: 23,
+                            name: 'Second -> Third',
+                            startAreaId: 2,
+                            endAreaId: 3,
+                            travelTime: '00:02:00',
+                        },
+                    ],
+                    totalTravelTime: '00:03:00',
+                }),
+            ),
+        );
+
+        service.load();
+
+        expect(service.travelRoute().map(({ area }) => area.id)).toEqual([1, 2, 3]);
+        expect(service.travelRoute().map(({ status }) => status)).toEqual([
+            'visited',
+            'current',
+            'destination',
+        ]);
+    });
+
+    it('keeps the planned route visible until active travel details are complete', () => {
+        const travelDetailsSubject = new Subject<GetTravelDetailsQueryResult>();
+        getTravelDetails.mockReturnValue(travelDetailsSubject);
+        service.selectArea(areas[1]);
+
+        service.beginTravel();
+
+        expect(service.travelRoute().map(({ area }) => area.id)).toEqual([1, 2]);
+
+        travelDetailsSubject.next(
+            GetTravelDetailsQueryResult.fromJS({
+                character: {
+                    id: 1,
+                    name: 'Hero',
+                    location: { type: 'Path', id: 12, name: 'Starting -> Second' },
+                },
+                paths: [],
+            }),
+        );
+
+        expect(service.travelRoute().map(({ area }) => area.id)).toEqual([1, 2]);
+
+        travelDetailsSubject.next(
+            GetTravelDetailsQueryResult.fromJS({
+                character: {
+                    id: 1,
+                    name: 'Hero',
+                    location: { type: 'Path', id: 12, name: 'Starting -> Second' },
+                },
+                paths: [
+                    {
+                        id: 12,
+                        name: 'Starting -> Second',
+                        startAreaId: 1,
+                        endAreaId: 2,
+                        travelTime: '00:01:00',
+                    },
+                ],
+                totalTravelTime: '00:01:00',
+            }),
+        );
+
+        expect(service.travelRoute().map(({ area }) => area.id)).toEqual([1, 2]);
+        expect(service.travelRoute().map(({ status }) => status)).toEqual([
+            'current',
+            'destination',
+        ]);
     });
 
     it('prevents only an immediate return and allows revisiting older locations later', () => {

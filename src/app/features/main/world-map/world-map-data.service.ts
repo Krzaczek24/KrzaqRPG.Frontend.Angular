@@ -255,6 +255,8 @@ export class WorldMapDataService {
         const characterId = this.character()?.id;
         const pathIds = this.selectedPathIds();
         const startAreaId = this.currentArea()?.id;
+        const plannedAreas = this.selectedPaths();
+        const plannedTravelTimes = this.selectedPathTravelTimes();
         if (
             characterId === undefined ||
             pathIds.length === 0 ||
@@ -273,6 +275,25 @@ export class WorldMapDataService {
                 next: ({ id: travelId }) => {
                     this.isBeginningTravel.set(false);
                     this.travelStarted.set(true);
+                    this.travelRoute.set([
+                        ...(this.currentArea()
+                            ? [
+                                  {
+                                      area: this.currentArea()!,
+                                      status: 'current' as const,
+                                      travelTime: undefined,
+                                  },
+                              ]
+                            : []),
+                        ...plannedAreas.map((area, index) => ({
+                            area,
+                            status:
+                                index === plannedAreas.length - 1
+                                    ? ('destination' as const)
+                                    : ('upcoming' as const),
+                            travelTime: plannedTravelTimes[index],
+                        })),
+                    ]);
                     this.currentTravelId.set(travelId);
                     this.selectedPaths.set([]);
                     this.selectedPathIds.set([]);
@@ -283,7 +304,7 @@ export class WorldMapDataService {
                     this.estimatesRequestId++;
                     this.availablePaths.set([]);
                     this.travelTimes.set({});
-                    this.loadTravelDetails(travelId, startAreaId);
+                    this.loadTravelDetails(travelId, startAreaId, true);
                 },
                 error: (error: unknown) => {
                     console.error('Failed to begin travel.', error);
@@ -367,12 +388,18 @@ export class WorldMapDataService {
             });
     }
 
-    private loadTravelDetails(travelId: number, startAreaId?: number): void {
+    private loadTravelDetails(
+        travelId: number,
+        startAreaId?: number,
+        preserveRoute = false,
+    ): void {
         this.isLoadingTravel.set(true);
         this.isLoadingTravelRoute.set(false);
         this.travelRouteUnavailable.set(false);
         this.travelDetails.set(null);
-        this.travelRoute.set([]);
+        if (!preserveRoute) {
+            this.travelRoute.set([]);
+        }
         this.travelRouteStartAreaId = startAreaId;
         const requestId = ++this.travelRouteRequestId;
 
@@ -407,15 +434,16 @@ export class WorldMapDataService {
         travel: GetTravelDetailsQueryResult,
         startAreaId: number | undefined,
     ): void {
-        const targetAreaIds = travel.paths.map(({ targetAreaId }) => targetAreaId);
+        const endAreaIds = travel.paths.map(({ endAreaId }) => endAreaId);
         const currentLocation = travel.character.location;
         const initialAreaId =
+            travel.paths[0]?.startAreaId ??
             startAreaId ??
-            (currentLocation?.type === 'Area' && !targetAreaIds.includes(currentLocation.id)
+            (currentLocation?.type === 'Area' && !endAreaIds.includes(currentLocation.id)
                 ? currentLocation.id
                 : undefined);
         const areaIds =
-            initialAreaId === undefined ? targetAreaIds : [initialAreaId, ...targetAreaIds];
+            initialAreaId === undefined ? endAreaIds : [initialAreaId, ...endAreaIds];
         const firstPathIndex = initialAreaId === undefined ? 0 : 1;
         const route = areaIds.flatMap((areaId, index) => {
             const area = this.areas().find(({ id }) => id === areaId);
@@ -430,8 +458,12 @@ export class WorldMapDataService {
         });
         if (route.length !== areaIds.length) {
             console.error('Travel route references an unknown area.');
-            this.travelRoute.set([]);
-            this.travelRouteUnavailable.set(true);
+            if (this.travelRoute().length === 0) {
+                this.travelRouteUnavailable.set(true);
+            }
+            return;
+        }
+        if (route.length < 2 && this.travelRoute().length > 1) {
             return;
         }
 

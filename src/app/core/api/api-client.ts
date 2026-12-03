@@ -2240,7 +2240,8 @@ export class GetTravelDetailsPathDto implements IGetTravelDetailsPathDto {
     dangerLevel!: number;
     dangerProbability!: number;
     travelTime!: string;
-    targetAreaId!: number;
+    startAreaId!: number;
+    endAreaId!: number;
     eventsGenerated!: boolean;
     events!: GetTravelDetailsPathEventDto[];
 
@@ -2270,7 +2271,8 @@ export class GetTravelDetailsPathDto implements IGetTravelDetailsPathDto {
             this.dangerLevel = _data["dangerLevel"];
             this.dangerProbability = _data["dangerProbability"];
             this.travelTime = _data["travelTime"];
-            this.targetAreaId = _data["targetAreaId"];
+            this.startAreaId = _data["startAreaId"];
+            this.endAreaId = _data["endAreaId"];
             this.eventsGenerated = _data["eventsGenerated"];
             if (Array.isArray(_data["events"])) {
                 this.events = [] as any;
@@ -2299,7 +2301,8 @@ export class GetTravelDetailsPathDto implements IGetTravelDetailsPathDto {
         data["dangerLevel"] = this.dangerLevel;
         data["dangerProbability"] = this.dangerProbability;
         data["travelTime"] = this.travelTime;
-        data["targetAreaId"] = this.targetAreaId;
+        data["startAreaId"] = this.startAreaId;
+        data["endAreaId"] = this.endAreaId;
         data["eventsGenerated"] = this.eventsGenerated;
         if (Array.isArray(this.events)) {
             data["events"] = [];
@@ -2317,7 +2320,8 @@ export interface IGetTravelDetailsPathDto {
     dangerLevel: number;
     dangerProbability: number;
     travelTime: string;
-    targetAreaId: number;
+    startAreaId: number;
+    endAreaId: number;
     eventsGenerated: boolean;
     events: GetTravelDetailsPathEventDto[];
 

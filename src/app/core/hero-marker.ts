@@ -1,47 +1,18 @@
 import { Injectable, signal } from '@angular/core';
+import { HERO_MARKER_IMAGES, HERO_MARKERS } from './marker-icons.generated';
+
+export { HERO_MARKERS } from './marker-icons.generated';
 
 export const HERO_MARKER_STORAGE_KEY = 'krzaq-rpg:hero-marker';
 
-export const HERO_MARKERS = [
-    'adventures_backpack',
-    'alchemists_backpack',
-    'bard_sign',
-    'blacksmith_sign',
-    'blue_banner',
-    'blue_shield',
-    'bronze_shield',
-    'buckler',
-    'cleric_sign',
-    'driftwood_cross',
-    'druid_staff',
-    'flag_pole',
-    'green_shield',
-    'hooded_rogue',
-    'jagged_cross',
-    'knight_bust',
-    'monk',
-    'ornate_compass',
-    'paladin_sign',
-    'purple_banner',
-    'ranger',
-    'red_banner',
-    'red_shield',
-    'runic_compass',
-    'runic_cross',
-    'runic_stone',
-    'runestone_cross',
-    'signpost',
-    'simple_compass',
-    'simple_cross',
-    'steel_shield',
-    'warrior_silhouette',
-    'wizzard_staff',
-] as const;
-
-export type HeroMarker = (typeof HERO_MARKERS)[number];
+export type HeroMarker = string;
 
 export function isHeroMarker(value: string | null): value is HeroMarker {
-    return HERO_MARKERS.some((marker) => marker === value);
+    return value !== null && Object.prototype.hasOwnProperty.call(HERO_MARKER_IMAGES, value);
+}
+
+export function heroMarkerImagePath(marker: HeroMarker): string {
+    return HERO_MARKER_IMAGES[marker] ?? `/assets/icons/${marker}.png`;
 }
 
 function readSavedHeroMarker(): HeroMarker {
@@ -58,7 +29,7 @@ export class HeroMarkerService {
     }
 
     public imagePathFor(marker: HeroMarker): string {
-        return `/assets/icons/${marker}.png`;
+        return heroMarkerImagePath(marker);
     }
 
     public selectMarker(value: string): void {

@@ -93,13 +93,15 @@ describe('MainLayout', () => {
                 paths: [
                     {
                         id: 411,
-                        targetAreaId: 13,
+                        startAreaId: 12,
+                        endAreaId: 13,
                         name: 'Faramh -> Faramh Canals',
                         travelTime: '00:12:03.6000000',
                     },
                     {
                         id: 511,
-                        targetAreaId: 14,
+                        startAreaId: 13,
+                        endAreaId: 14,
                         name: 'Faramh Canals -> Faramh Grassland',
                         travelTime: '00:12:03.6000000',
                     },
@@ -520,7 +522,8 @@ describe('MainLayout', () => {
                     paths: [
                         {
                             id: 411,
-                            targetAreaId: 13,
+                            startAreaId: 12,
+                            endAreaId: 13,
                             name: 'Faramh -> Faramh Canals',
                             travelTime: '00:12:03.6000000',
                         },
@@ -677,9 +680,13 @@ describe('MainLayout', () => {
 
     it('formats travel timestamps with a 24-hour clock', () => {
         TestBed.inject(I18nService).setLanguage('en');
+        const formats = TestBed.inject(DateTimeFormatService);
+        formats.setDateFormat('d.mm.yyyy');
+        formats.setTimeFormat('24-hour');
+        formats.setTimeBeforeDate(false);
         const timestamp = new Date(2026, 11, 2, 13, 5);
 
-        expect(component.formatTravelTimestamp(timestamp)).toBe('02.12.2026 13:05');
+        expect(component.formatTravelTimestamp(timestamp)).toBe('2.12.2026 13:05');
         expect(component.formatTravelTimestamp(timestamp)).not.toMatch(/\b(?:AM|PM)\b/i);
     });
 

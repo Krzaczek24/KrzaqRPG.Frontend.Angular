@@ -1,5 +1,5 @@
 import { Injectable, computed, signal } from '@angular/core';
-import { HeroMarker, isHeroMarker } from './hero-marker';
+import { HeroMarker, heroMarkerImagePath, isHeroMarker } from './hero-marker';
 import {
     TravelMarkerDisplay,
     isTravelMarkerDisplay,
@@ -111,6 +111,6 @@ export class TravelPointMarkerService {
     }
 
     private imagePathFor(marker: HeroMarker): string {
-        return `/assets/icons/${marker}.png`;
+        return heroMarkerImagePath(marker);
     }
 }
