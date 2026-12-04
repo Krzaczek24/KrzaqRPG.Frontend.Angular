@@ -5,6 +5,7 @@ import { HeroMarkerService } from '../../../core/hero-marker';
 import { HeroMarkerRoutePreviewService } from '../../../core/hero-marker-route-preview';
 import { I18nService } from '../../../core/i18n/i18n.service';
 import { TravelEndMarkerService } from '../../../core/travel-end-marker';
+import { TravelEndpointMarkerScaleService } from '../../../core/travel-endpoint-marker-scale';
 import { TravelPointMarkerService } from '../../../core/travel-point-marker';
 import { TravelStartMarkerService } from '../../../core/travel-start-marker';
 import { WorldMapDataService } from './world-map-data.service';
@@ -41,6 +42,7 @@ export class WorldMap {
     public readonly heroMarker = inject(HeroMarkerService);
     public readonly heroMarkerRoutePreview = inject(HeroMarkerRoutePreviewService);
     public readonly travelEndMarker = inject(TravelEndMarkerService);
+    public readonly travelEndpointMarkerScale = inject(TravelEndpointMarkerScaleService);
     public readonly travelPointMarkers = inject(TravelPointMarkerService);
     public readonly travelStartMarker = inject(TravelStartMarkerService);
     public readonly worldMapData = inject(WorldMapDataService);

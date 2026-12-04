@@ -165,20 +165,29 @@
     min-width: 100%;
 }
 
-.hero-marker-background-transparency__control {
+.hero-marker-background-transparency__control,
+.hero-marker-scale__control,
+.travel-endpoint-marker-scale__control,
+.travel-point-marker-scale__control {
     display: flex;
     width: var(--options-dropdown-width);
     align-items: center;
     gap: 8px;
 }
 
-.hero-marker-background-transparency__control input {
+.hero-marker-background-transparency__control input,
+.hero-marker-scale__control input,
+.travel-endpoint-marker-scale__control input,
+.travel-point-marker-scale__control input {
     width: 100%;
     min-width: 0;
     accent-color: var(--color-accent);
 }
 
-.hero-marker-background-transparency__control output {
+.hero-marker-background-transparency__control output,
+.hero-marker-scale__control output,
+.travel-endpoint-marker-scale__control output,
+.travel-point-marker-scale__control output {
     min-width: 36px;
     color: var(--color-muted);
     font-size: 0.8rem;

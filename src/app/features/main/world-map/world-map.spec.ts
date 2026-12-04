@@ -10,7 +10,11 @@ import {
     HERO_MARKER_BACKGROUND_TRANSPARENCY_STORAGE_KEY,
     HeroMarkerBackdropService,
 } from '../../../core/hero-marker-backdrop';
-import { HERO_MARKER_STORAGE_KEY, HeroMarkerService } from '../../../core/hero-marker';
+import {
+    HERO_MARKER_SCALE_STORAGE_KEY,
+    HERO_MARKER_STORAGE_KEY,
+    HeroMarkerService,
+} from '../../../core/hero-marker';
 import {
     HERO_MARKER_ROUTE_PREVIEW_STORAGE_KEY,
     HeroMarkerRoutePreviewService,
@@ -20,9 +24,11 @@ import {
     TRAVEL_END_MARKER_STORAGE_KEY,
     TravelEndMarkerService,
 } from '../../../core/travel-end-marker';
+import { TRAVEL_ENDPOINT_MARKER_SCALE_STORAGE_KEY } from '../../../core/travel-endpoint-marker-scale';
 import {
     TRAVEL_REMAINING_MARKER_DISPLAY_STORAGE_KEY,
     TRAVEL_REMAINING_MARKER_STORAGE_KEY,
+    TRAVEL_POINT_MARKER_SCALE_STORAGE_KEY,
     TRAVEL_VISITED_MARKER_DISPLAY_STORAGE_KEY,
     TRAVEL_VISITED_MARKER_STORAGE_KEY,
     TravelPointMarkerService,
@@ -91,6 +97,7 @@ describe('WorldMap', () => {
         travelRoute.set([]);
         availablePaths.set(paths);
         localStorage.removeItem(HERO_MARKER_STORAGE_KEY);
+        localStorage.removeItem(HERO_MARKER_SCALE_STORAGE_KEY);
         localStorage.removeItem(HERO_MARKER_BACKDROP_STORAGE_KEY);
         localStorage.removeItem(HERO_MARKER_BACKGROUND_TRANSPARENCY_STORAGE_KEY);
         localStorage.removeItem(HERO_MARKER_ROUTE_PREVIEW_STORAGE_KEY);
@@ -101,6 +108,8 @@ describe('WorldMap', () => {
         localStorage.removeItem(TRAVEL_REMAINING_MARKER_STORAGE_KEY);
         localStorage.removeItem(TRAVEL_VISITED_MARKER_DISPLAY_STORAGE_KEY);
         localStorage.removeItem(TRAVEL_REMAINING_MARKER_DISPLAY_STORAGE_KEY);
+        localStorage.removeItem(TRAVEL_POINT_MARKER_SCALE_STORAGE_KEY);
+        localStorage.removeItem(TRAVEL_ENDPOINT_MARKER_SCALE_STORAGE_KEY);
         localStorage.removeItem(TRAVEL_START_MARKER_STORAGE_KEY);
         localStorage.removeItem(TRAVEL_START_MARKER_DISPLAY_STORAGE_KEY);
         await TestBed.configureTestingModule({
@@ -142,6 +151,10 @@ describe('WorldMap', () => {
         ) as HTMLImageElement;
 
         expect(marker.getAttribute('src')).toBe('/assets/icons/ranger.png');
+        expect(marker.style.scale).toBe('1');
+        heroMarker.setScale(175);
+        fixture.detectChanges();
+        expect(marker.style.scale).toBe('1.75');
         heroMarker.selectMarker('monk');
         fixture.detectChanges();
 
@@ -366,6 +379,7 @@ describe('WorldMap', () => {
     });
 
     it('uses the selected travel end icon for the destination marker', () => {
+        TestBed.inject(TravelEndpointMarkerScaleService).setScale(50);
         selectedPaths.set([areas[2]]);
         fixture.detectChanges();
 
@@ -374,6 +388,7 @@ describe('WorldMap', () => {
             '.world-map__player--destination .world-map__player-icon',
         ) as HTMLImageElement;
         expect(destinationIcon.getAttribute('src')).toBe('/assets/icons/simple_cross.png');
+        expect(destinationIcon.style.scale).toBe('0.5');
 
         travelEndMarker.selectMarker('red_banner');
         fixture.detectChanges();
@@ -382,6 +397,7 @@ describe('WorldMap', () => {
             '.world-map__player--destination .world-map__player-icon',
         ) as HTMLImageElement;
         expect(destinationIcon.getAttribute('src')).toBe('/assets/icons/red_banner.png');
+        expect(destinationIcon.style.scale).toBe('0.5');
 
         travelEndMarker.setDisplay('none');
         fixture.detectChanges();
@@ -395,19 +411,31 @@ describe('WorldMap', () => {
             coordinates: { x: 700, y: 900 },
         });
         const pointMarkers = TestBed.inject(TravelPointMarkerService);
+        const endpointMarkerScale = TestBed.inject(TravelEndpointMarkerScaleService);
 
         selectedPaths.set([areas[2], finalArea]);
+        endpointMarkerScale.setScale(125);
         fixture.detectChanges();
         expect(fixture.nativeElement.querySelector('.world-map__player--remaining')).toBeNull();
+        expect(
+            (
+                fixture.nativeElement.querySelector(
+                    '.world-map__player--destination .world-map__player-icon',
+                ) as HTMLImageElement
+            ).style.scale,
+        ).toBe('1.25');
 
         pointMarkers.selectRemainingMarker('monk');
         pointMarkers.setRemainingDisplay('map');
+        pointMarkers.setScale(150);
         fixture.detectChanges();
 
         let marker = fixture.nativeElement.querySelector(
             '.world-map__player--remaining .world-map__player-icon',
         ) as HTMLImageElement;
         expect(marker.getAttribute('src')).toBe('/assets/icons/monk.png');
+        expect(marker.style.scale).toBe('1.5');
+        expect(marker.parentElement?.style.scale).toBe('');
         expect(marker.parentElement?.style.left).toBe('25%');
         expect(marker.parentElement?.style.top).toBe('30%');
 
@@ -426,6 +454,7 @@ describe('WorldMap', () => {
             '.world-map__player--remaining .world-map__player-icon',
         ) as HTMLImageElement;
         expect(visitedMarker.getAttribute('src')).toBe('/assets/icons/signpost.png');
+        expect(visitedMarker.style.scale).toBe('1.25');
         expect(marker.getAttribute('src')).toBe('/assets/icons/monk.png');
         expect(marker.parentElement?.style.left).toBe('25%');
         expect(marker.parentElement?.style.top).toBe('30%');
@@ -580,6 +609,7 @@ describe('WorldMap', () => {
         ]);
         selectedPaths.set([areas[2]]);
         const routePreview = TestBed.inject(HeroMarkerRoutePreviewService);
+        TestBed.inject(HeroMarkerService).setScale(150);
         routePreview.setEnabled(true);
         fixture.detectChanges();
 
@@ -588,6 +618,8 @@ describe('WorldMap', () => {
         ) as SVGImageElement;
         const selectedRoute = component.selectedRoutePreview;
         expect(selectedRouteMarker).not.toBeNull();
+        expect(Number(selectedRouteMarker.getAttribute('width'))).toBeCloseTo(3.6);
+        expect(Number(selectedRouteMarker.getAttribute('x'))).toBeCloseTo(-1.8);
         expect(selectedRouteMarker.querySelector('animateMotion')?.getAttribute('path')).toBe(
             component.routePath?.d,
         );
@@ -614,6 +646,8 @@ describe('WorldMap', () => {
             ({ targetAreaId }) => targetAreaId === 4,
         );
         expect(nextSegmentMarker).not.toBeNull();
+        expect(Number(nextSegmentMarker.getAttribute('width'))).toBeCloseTo(3.6);
+        expect(Number(nextSegmentMarker.getAttribute('x'))).toBeCloseTo(-1.8);
         expect(nextSegmentMarker.querySelector('animateMotion')?.getAttribute('path')).toBe(
             nextSegment?.d,
         );

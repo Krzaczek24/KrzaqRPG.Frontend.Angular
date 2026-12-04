@@ -25,6 +25,7 @@ export const HERO_MARKER_IMAGES: Readonly<Record<string, string>> = Object.freez
     "hooded_rogue": "/assets/icons/hooded_rogue.png",
     "jagged_cross": "/assets/icons/jagged_cross.png",
     "knight_bust": "/assets/icons/knight_bust.png",
+    "malachite_sigil": "/assets/icons/malachite_sigil.png",
     "mana_crystal": "/assets/icons/mana_crystal.png",
     "monk": "/assets/icons/monk.png",
     "mozaic_altar": "/assets/icons/mozaic_altar.png",

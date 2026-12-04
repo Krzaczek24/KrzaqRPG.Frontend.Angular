@@ -17,6 +17,7 @@ import { isLanguage } from '../../../core/i18n/translations';
 import { HeroMarkerRoutePreviewService } from '../../../core/hero-marker-route-preview';
 import { PALETTES, Palette, ThemeService } from '../../../core/theme';
 import { TravelEndMarkerService } from '../../../core/travel-end-marker';
+import { TravelEndpointMarkerScaleService } from '../../../core/travel-endpoint-marker-scale';
 import { TravelPointMarkerService } from '../../../core/travel-point-marker';
 import { TravelStartMarkerService } from '../../../core/travel-start-marker';
 import { TRAVEL_MARKER_DISPLAYS, TravelMarkerDisplay } from '../../../core/travel-marker-display';
@@ -38,6 +39,7 @@ export class Options {
     public readonly heroMarkerBackdrop = inject(HeroMarkerBackdropService);
     public readonly heroMarkerRoutePreview = inject(HeroMarkerRoutePreviewService);
     public readonly travelEndMarker = inject(TravelEndMarkerService);
+    public readonly travelEndpointMarkerScale = inject(TravelEndpointMarkerScaleService);
     public readonly travelPointMarkers = inject(TravelPointMarkerService);
     public readonly travelStartMarker = inject(TravelStartMarkerService);
     public readonly optionsSections = inject(OptionsSectionService);
@@ -286,6 +288,24 @@ export class Options {
     public onHeroMarkerBackgroundTransparencyInput(event: Event): void {
         if (event.target instanceof HTMLInputElement) {
             this.heroMarkerBackdrop.setBackgroundTransparency(Number(event.target.value));
+        }
+    }
+
+    public onTravelPointMarkerScaleInput(event: Event): void {
+        if (event.target instanceof HTMLInputElement) {
+            this.travelPointMarkers.setScale(Number(event.target.value));
+        }
+    }
+
+    public onTravelEndpointMarkerScaleInput(event: Event): void {
+        if (event.target instanceof HTMLInputElement) {
+            this.travelEndpointMarkerScale.setScale(Number(event.target.value));
+        }
+    }
+
+    public onHeroMarkerScaleInput(event: Event): void {
+        if (event.target instanceof HTMLInputElement) {
+            this.heroMarker.setScale(Number(event.target.value));
         }
     }
 

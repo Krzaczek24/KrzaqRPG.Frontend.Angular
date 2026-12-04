@@ -163,6 +163,23 @@
                             </output>
                         </div>
                     </div>
+                    <div class="appearance-control hero-marker-scale">
+                        <label class="appearance-control__label" for="hero-marker-scale">
+                            {{ i18n.text.heroMarkerScaleLabel }}
+                        </label>
+                        <div class="hero-marker-scale__control">
+                            <input
+                                id="hero-marker-scale"
+                                type="range"
+                                min="50"
+                                max="200"
+                                step="5"
+                                [value]="heroMarker.scale()"
+                                (input)="onHeroMarkerScaleInput($event)"
+                            />
+                            <output for="hero-marker-scale">{{ heroMarker.scale() }}%</output>
+                        </div>
+                    </div>
                     <label class="appearance-control hero-marker-route-preview">
                         <span class="appearance-control__label">
                             {{ i18n.text.heroMarkerRoutePreviewLabel }}
@@ -347,6 +364,44 @@
                             </div>
                         </div>
                     }
+                </div>
+                <div class="appearance-control travel-point-marker-scale">
+                    <label class="appearance-control__label" for="travel-point-marker-scale">
+                        {{ i18n.text.travelPointMarkerScaleLabel }}
+                    </label>
+                    <div class="travel-point-marker-scale__control">
+                        <input
+                            id="travel-point-marker-scale"
+                            type="range"
+                            min="50"
+                            max="200"
+                            step="5"
+                            [value]="travelPointMarkers.scale()"
+                            (input)="onTravelPointMarkerScaleInput($event)"
+                        />
+                        <output for="travel-point-marker-scale">
+                            {{ travelPointMarkers.scale() }}%
+                        </output>
+                    </div>
+                </div>
+                <div class="appearance-control travel-endpoint-marker-scale">
+                    <label class="appearance-control__label" for="travel-endpoint-marker-scale">
+                        {{ i18n.text.travelEndpointMarkerScaleLabel }}
+                    </label>
+                    <div class="travel-endpoint-marker-scale__control">
+                        <input
+                            id="travel-endpoint-marker-scale"
+                            type="range"
+                            min="50"
+                            max="200"
+                            step="5"
+                            [value]="travelEndpointMarkerScale.scale()"
+                            (input)="onTravelEndpointMarkerScaleInput($event)"
+                        />
+                        <output for="travel-endpoint-marker-scale">
+                            {{ travelEndpointMarkerScale.scale() }}%
+                        </output>
+                    </div>
                 </div>
             </div>
         </section>

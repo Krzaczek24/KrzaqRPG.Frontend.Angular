@@ -7,6 +7,7 @@ import {
 } from '../../../core/date-time-format';
 import {
     HERO_MARKERS,
+    HERO_MARKER_SCALE_STORAGE_KEY,
     HERO_MARKER_STORAGE_KEY,
     HeroMarkerService,
 } from '../../../core/hero-marker';
@@ -24,9 +25,11 @@ import {
     TRAVEL_END_MARKER_DISPLAY_STORAGE_KEY,
     TravelEndMarkerService,
 } from '../../../core/travel-end-marker';
+import { TRAVEL_ENDPOINT_MARKER_SCALE_STORAGE_KEY } from '../../../core/travel-endpoint-marker-scale';
 import {
     TRAVEL_REMAINING_MARKER_DISPLAY_STORAGE_KEY,
     TRAVEL_REMAINING_MARKER_STORAGE_KEY,
+    TRAVEL_POINT_MARKER_SCALE_STORAGE_KEY,
     TRAVEL_VISITED_MARKER_DISPLAY_STORAGE_KEY,
     TRAVEL_VISITED_MARKER_STORAGE_KEY,
     TravelPointMarkerService,
@@ -52,6 +55,7 @@ describe('Options', () => {
         localStorage.removeItem(DATE_FORMAT_STORAGE_KEY);
         localStorage.removeItem(TIME_BEFORE_DATE_STORAGE_KEY);
         localStorage.removeItem(HERO_MARKER_STORAGE_KEY);
+        localStorage.removeItem(HERO_MARKER_SCALE_STORAGE_KEY);
         localStorage.removeItem(HERO_MARKER_BACKDROP_STORAGE_KEY);
         localStorage.removeItem(HERO_MARKER_BACKGROUND_TRANSPARENCY_STORAGE_KEY);
         localStorage.removeItem(HERO_MARKER_ROUTE_PREVIEW_STORAGE_KEY);
@@ -62,6 +66,8 @@ describe('Options', () => {
         localStorage.removeItem(TRAVEL_REMAINING_MARKER_STORAGE_KEY);
         localStorage.removeItem(TRAVEL_VISITED_MARKER_DISPLAY_STORAGE_KEY);
         localStorage.removeItem(TRAVEL_REMAINING_MARKER_DISPLAY_STORAGE_KEY);
+        localStorage.removeItem(TRAVEL_POINT_MARKER_SCALE_STORAGE_KEY);
+        localStorage.removeItem(TRAVEL_ENDPOINT_MARKER_SCALE_STORAGE_KEY);
         localStorage.removeItem(TRAVEL_START_MARKER_STORAGE_KEY);
         localStorage.removeItem(TRAVEL_START_MARKER_DISPLAY_STORAGE_KEY);
 
@@ -466,6 +472,68 @@ describe('Options', () => {
         expect(pointMarkers.remainingOnMap()).toBe(true);
         expect(pointMarkers.remainingOnList()).toBe(false);
         expect(localStorage.getItem(TRAVEL_REMAINING_MARKER_DISPLAY_STORAGE_KEY)).toBe('map');
+    });
+
+    it('should persist the waypoint marker scale selected by the slider', () => {
+        component.optionsSections.selectSection('travel-markers');
+        fixture.detectChanges();
+
+        const slider = fixture.nativeElement.querySelector(
+            '#travel-point-marker-scale',
+        ) as HTMLInputElement;
+        expect(slider.min).toBe('50');
+        expect(slider.max).toBe('200');
+        expect(slider.step).toBe('5');
+        expect(slider.value).toBe('100');
+
+        slider.value = '145';
+        slider.dispatchEvent(new Event('input'));
+        fixture.detectChanges();
+
+        expect(component.travelPointMarkers.scale()).toBe(145);
+        expect(localStorage.getItem(TRAVEL_POINT_MARKER_SCALE_STORAGE_KEY)).toBe('145');
+        expect(
+            fixture.nativeElement
+                .querySelector('.travel-point-marker-scale__control output')
+                .textContent.trim(),
+        ).toBe('145%');
+    });
+
+    it('should persist route endpoint marker scale selected by its slider', () => {
+        component.optionsSections.selectSection('travel-markers');
+        fixture.detectChanges();
+
+        const slider = fixture.nativeElement.querySelector(
+            '#travel-endpoint-marker-scale',
+        ) as HTMLInputElement;
+        expect(slider.min).toBe('50');
+        expect(slider.max).toBe('200');
+        expect(slider.step).toBe('5');
+        expect(slider.value).toBe('100');
+
+        slider.value = '200';
+        slider.dispatchEvent(new Event('input'));
+        fixture.detectChanges();
+
+        expect(component.travelEndpointMarkerScale.scale()).toBe(200);
+        expect(localStorage.getItem(TRAVEL_ENDPOINT_MARKER_SCALE_STORAGE_KEY)).toBe('200');
+    });
+
+    it('should persist hero marker scale selected by its slider', () => {
+        const slider = fixture.nativeElement.querySelector(
+            '#hero-marker-scale',
+        ) as HTMLInputElement;
+        expect(slider.min).toBe('50');
+        expect(slider.max).toBe('200');
+        expect(slider.step).toBe('5');
+        expect(slider.value).toBe('100');
+
+        slider.value = '175';
+        slider.dispatchEvent(new Event('input'));
+        fixture.detectChanges();
+
+        expect(component.heroMarker.scale()).toBe(175);
+        expect(localStorage.getItem(HERO_MARKER_SCALE_STORAGE_KEY)).toBe('175');
     });
 
     it('should localize the year token in date format choices when the language changes', () => {

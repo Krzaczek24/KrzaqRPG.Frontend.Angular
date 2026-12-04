@@ -156,10 +156,10 @@
                                             <image
                                                 class="world-map__available-path-marker-preview"
                                                 [attr.href]="heroMarker.selectedMarkerImage"
-                                                x="-1.2"
-                                                y="-1.2"
-                                                width="2.4"
-                                                height="2.4"
+                                                [attr.x]="-1.2 * (heroMarker.scale() / 100)"
+                                                [attr.y]="-1.2 * (heroMarker.scale() / 100)"
+                                                [attr.width]="2.4 * (heroMarker.scale() / 100)"
+                                                [attr.height]="2.4 * (heroMarker.scale() / 100)"
                                                 preserveAspectRatio="xMidYMid meet"
                                             >
                                                 <animateMotion
@@ -192,10 +192,10 @@
                                         <image
                                             class="world-map__selected-route-marker-preview"
                                             [attr.href]="heroMarker.selectedMarkerImage"
-                                            x="-1.2"
-                                            y="-1.2"
-                                            width="2.4"
-                                            height="2.4"
+                                            [attr.x]="-1.2 * (heroMarker.scale() / 100)"
+                                            [attr.y]="-1.2 * (heroMarker.scale() / 100)"
+                                            [attr.width]="2.4 * (heroMarker.scale() / 100)"
+                                            [attr.height]="2.4 * (heroMarker.scale() / 100)"
                                             preserveAspectRatio="xMidYMid meet"
                                         >
                                             <animateMotion
@@ -242,6 +242,7 @@
                                 <img
                                     class="world-map__player-icon"
                                     [src]="heroMarker.selectedMarkerImage"
+                                    [style.scale]="heroMarker.scale() / 100"
                                     alt=""
                                     aria-hidden="true"
                                     draggable="false"
@@ -265,6 +266,11 @@
                                     <img
                                         class="world-map__player-icon"
                                         [src]="position.markerImage"
+                                        [style.scale]="
+                                            position.isStart
+                                                ? travelEndpointMarkerScale.scale() / 100
+                                                : travelPointMarkers.scale() / 100
+                                        "
                                         alt=""
                                         aria-hidden="true"
                                         draggable="false"
@@ -289,6 +295,7 @@
                                     <img
                                         class="world-map__player-icon"
                                         [src]="markerImage"
+                                        [style.scale]="travelPointMarkers.scale() / 100"
                                         alt=""
                                         aria-hidden="true"
                                         draggable="false"
@@ -309,6 +316,7 @@
                                     <img
                                         class="world-map__player-icon"
                                         [src]="travelEndMarker.selectedMarkerImage"
+                                        [style.scale]="travelEndpointMarkerScale.scale() / 100"
                                         alt=""
                                         aria-hidden="true"
                                         draggable="false"

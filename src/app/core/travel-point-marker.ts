@@ -6,12 +6,14 @@ import {
     readTravelMarkerDisplay,
     travelMarkerDisplayIncludes,
 } from './travel-marker-display';
+import { isMarkerScale, readMarkerScale } from './marker-scale';
 
 export const TRAVEL_VISITED_MARKER_STORAGE_KEY = 'krzaq-rpg:travel-visited-marker';
 export const TRAVEL_REMAINING_MARKER_STORAGE_KEY = 'krzaq-rpg:travel-remaining-marker';
 export const TRAVEL_VISITED_MARKER_DISPLAY_STORAGE_KEY = 'krzaq-rpg:travel-visited-marker-display';
 export const TRAVEL_REMAINING_MARKER_DISPLAY_STORAGE_KEY =
     'krzaq-rpg:travel-remaining-marker-display';
+export const TRAVEL_POINT_MARKER_SCALE_STORAGE_KEY = 'krzaq-rpg:travel-point-marker-scale';
 
 const LEGACY_TRAVEL_INTERMEDIATE_MARKER_STORAGE_KEY = 'krzaq-rpg:travel-intermediate-marker';
 const DEFAULT_VISITED_POINT_MARKER: HeroMarker = 'druid_staff';
@@ -59,6 +61,7 @@ export class TravelPointMarkerService {
     );
     public readonly visitedMarker = signal(this.visitedSettings.marker);
     public readonly remainingMarker = signal(this.remainingSettings.marker);
+    public readonly scale = signal(readMarkerScale(TRAVEL_POINT_MARKER_SCALE_STORAGE_KEY));
     public readonly visitedDisplay = signal(this.visitedSettings.display);
     public readonly remainingDisplay = signal(this.remainingSettings.display);
     public readonly visitedOnMap = computed(() =>
@@ -107,6 +110,13 @@ export class TravelPointMarkerService {
         if (isTravelMarkerDisplay(value)) {
             this.remainingDisplay.set(value);
             localStorage.setItem(TRAVEL_REMAINING_MARKER_DISPLAY_STORAGE_KEY, value);
+        }
+    }
+
+    public setScale(value: number): void {
+        if (isMarkerScale(value)) {
+            this.scale.set(value);
+            localStorage.setItem(TRAVEL_POINT_MARKER_SCALE_STORAGE_KEY, String(value));
         }
     }
 

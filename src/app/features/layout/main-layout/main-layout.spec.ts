@@ -19,15 +19,17 @@ import {
     TIME_BEFORE_DATE_STORAGE_KEY,
     TIME_FORMAT_STORAGE_KEY,
 } from '../../../core/date-time-format';
-import { HERO_MARKER_STORAGE_KEY } from '../../../core/hero-marker';
+import { HERO_MARKER_SCALE_STORAGE_KEY, HERO_MARKER_STORAGE_KEY } from '../../../core/hero-marker';
 import { PALETTE_STORAGE_KEY, ThemeService } from '../../../core/theme';
 import {
     TRAVEL_END_MARKER_DISPLAY_STORAGE_KEY,
     TRAVEL_END_MARKER_STORAGE_KEY,
 } from '../../../core/travel-end-marker';
+import { TRAVEL_ENDPOINT_MARKER_SCALE_STORAGE_KEY } from '../../../core/travel-endpoint-marker-scale';
 import {
     TRAVEL_REMAINING_MARKER_DISPLAY_STORAGE_KEY,
     TRAVEL_REMAINING_MARKER_STORAGE_KEY,
+    TRAVEL_POINT_MARKER_SCALE_STORAGE_KEY,
     TRAVEL_VISITED_MARKER_DISPLAY_STORAGE_KEY,
     TRAVEL_VISITED_MARKER_STORAGE_KEY,
     TravelPointMarkerService,
@@ -134,6 +136,7 @@ describe('MainLayout', () => {
         localStorage.removeItem(DATE_FORMAT_STORAGE_KEY);
         localStorage.removeItem(TIME_BEFORE_DATE_STORAGE_KEY);
         localStorage.removeItem(HERO_MARKER_STORAGE_KEY);
+        localStorage.removeItem(HERO_MARKER_SCALE_STORAGE_KEY);
         localStorage.removeItem(TRAVEL_END_MARKER_STORAGE_KEY);
         localStorage.removeItem(TRAVEL_END_MARKER_DISPLAY_STORAGE_KEY);
         localStorage.removeItem('krzaq-rpg:travel-intermediate-marker');
@@ -141,6 +144,8 @@ describe('MainLayout', () => {
         localStorage.removeItem(TRAVEL_REMAINING_MARKER_STORAGE_KEY);
         localStorage.removeItem(TRAVEL_VISITED_MARKER_DISPLAY_STORAGE_KEY);
         localStorage.removeItem(TRAVEL_REMAINING_MARKER_DISPLAY_STORAGE_KEY);
+        localStorage.removeItem(TRAVEL_POINT_MARKER_SCALE_STORAGE_KEY);
+        localStorage.removeItem(TRAVEL_ENDPOINT_MARKER_SCALE_STORAGE_KEY);
         localStorage.removeItem(TRAVEL_START_MARKER_STORAGE_KEY);
         localStorage.removeItem(TRAVEL_START_MARKER_DISPLAY_STORAGE_KEY);
 

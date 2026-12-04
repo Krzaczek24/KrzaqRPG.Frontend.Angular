@@ -68,11 +68,14 @@ export interface Translations {
     heroMarkerBackdropBackground: string;
     heroMarkerBackdropOutlineBackground: string;
     heroMarkerBackgroundTransparencyLabel: string;
+    heroMarkerScaleLabel: string;
     heroMarkerRoutePreviewLabel: string;
     travelEndMarkerLabel: string;
     travelStartMarkerLabel: string;
     travelVisitedPointsLabel: string;
     travelRemainingPointsLabel: string;
+    travelPointMarkerScaleLabel: string;
+    travelEndpointMarkerScaleLabel: string;
     travelMarkerIconColumnLabel: string;
     travelMarkerDisplayLabel: string;
     travelMarkerDisplayNone: string;
