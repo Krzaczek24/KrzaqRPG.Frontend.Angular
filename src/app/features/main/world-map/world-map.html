@@ -233,6 +233,7 @@
                                 [style.--hero-marker-background-opacity]="
                                     100 - heroMarkerBackdrop.backgroundTransparency() + '%'
                                 "
+                                [style.scale]="heroMarker.scale() / 100"
                                 [style.left.%]="player.x"
                                 [style.top.%]="player.y"
                                 [attr.aria-label]="player.name"
@@ -242,7 +243,6 @@
                                 <img
                                     class="world-map__player-icon"
                                     [src]="heroMarker.selectedMarkerImage"
-                                    [style.scale]="heroMarker.scale() / 100"
                                     alt=""
                                     aria-hidden="true"
                                     draggable="false"

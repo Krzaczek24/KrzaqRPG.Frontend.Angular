@@ -146,15 +146,19 @@ describe('WorldMap', () => {
 
     it('uses the selected hero icon for the current position marker', () => {
         const heroMarker = TestBed.inject(HeroMarkerService);
+        const player = fixture.nativeElement.querySelector(
+            '.world-map__player--character',
+        ) as HTMLElement;
         const marker = fixture.nativeElement.querySelector(
             '.world-map__player-icon',
         ) as HTMLImageElement;
 
         expect(marker.getAttribute('src')).toBe('/assets/icons/ranger.png');
-        expect(marker.style.scale).toBe('1');
+        expect(player.style.scale).toBe('1');
+        expect(marker.style.scale).toBe('');
         heroMarker.setScale(175);
         fixture.detectChanges();
-        expect(marker.style.scale).toBe('1.75');
+        expect(player.style.scale).toBe('1.75');
         heroMarker.selectMarker('monk');
         fixture.detectChanges();
 
