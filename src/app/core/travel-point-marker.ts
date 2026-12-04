@@ -18,17 +18,19 @@ export const TRAVEL_POINT_MARKER_SCALE_STORAGE_KEY = 'krzaq-rpg:travel-point-mar
 const LEGACY_TRAVEL_INTERMEDIATE_MARKER_STORAGE_KEY = 'krzaq-rpg:travel-intermediate-marker';
 const DEFAULT_VISITED_POINT_MARKER: HeroMarker = 'druid_staff';
 const DEFAULT_REMAINING_POINT_MARKER: HeroMarker = 'wizzard_staff';
+const DEFAULT_POINT_MARKER_DISPLAY: TravelMarkerDisplay = 'list';
 
 function readSavedPointSettings(
     markerStorageKey: string,
     displayStorageKey: string,
     defaultMarker: HeroMarker,
+    defaultDisplay: TravelMarkerDisplay,
 ): { marker: HeroMarker; display: TravelMarkerDisplay } {
     const savedMarker = localStorage.getItem(markerStorageKey);
     if (isHeroMarker(savedMarker)) {
         return {
             marker: savedMarker,
-            display: readTravelMarkerDisplay(displayStorageKey, 'both'),
+            display: readTravelMarkerDisplay(displayStorageKey, defaultDisplay),
         };
     }
 
@@ -40,11 +42,11 @@ function readSavedPointSettings(
     if (isHeroMarker(legacyMarker)) {
         return {
             marker: legacyMarker,
-            display: readTravelMarkerDisplay(displayStorageKey, 'both'),
+            display: readTravelMarkerDisplay(displayStorageKey, defaultDisplay),
         };
     }
 
-    return { marker: defaultMarker, display: 'none' };
+    return { marker: defaultMarker, display: defaultDisplay };
 }
 
 @Injectable({ providedIn: 'root' })
@@ -53,15 +55,17 @@ export class TravelPointMarkerService {
         TRAVEL_VISITED_MARKER_STORAGE_KEY,
         TRAVEL_VISITED_MARKER_DISPLAY_STORAGE_KEY,
         DEFAULT_VISITED_POINT_MARKER,
+        DEFAULT_POINT_MARKER_DISPLAY,
     );
     private readonly remainingSettings = readSavedPointSettings(
         TRAVEL_REMAINING_MARKER_STORAGE_KEY,
         TRAVEL_REMAINING_MARKER_DISPLAY_STORAGE_KEY,
         DEFAULT_REMAINING_POINT_MARKER,
+        DEFAULT_POINT_MARKER_DISPLAY,
     );
     public readonly visitedMarker = signal(this.visitedSettings.marker);
     public readonly remainingMarker = signal(this.remainingSettings.marker);
-    public readonly scale = signal(readMarkerScale(TRAVEL_POINT_MARKER_SCALE_STORAGE_KEY));
+    public readonly scale = signal(readMarkerScale(TRAVEL_POINT_MARKER_SCALE_STORAGE_KEY, 150));
     public readonly visitedDisplay = signal(this.visitedSettings.display);
     public readonly remainingDisplay = signal(this.remainingSettings.display);
     public readonly visitedOnMap = computed(() =>

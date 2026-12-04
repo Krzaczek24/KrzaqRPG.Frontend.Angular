@@ -5,7 +5,7 @@ export const TRAVEL_ENDPOINT_MARKER_SCALE_STORAGE_KEY = 'krzaq-rpg:travel-endpoi
 
 @Injectable({ providedIn: 'root' })
 export class TravelEndpointMarkerScaleService {
-    public readonly scale = signal(readMarkerScale(TRAVEL_ENDPOINT_MARKER_SCALE_STORAGE_KEY));
+    public readonly scale = signal(readMarkerScale(TRAVEL_ENDPOINT_MARKER_SCALE_STORAGE_KEY, 175));
 
     public setScale(value: number): void {
         if (isMarkerScale(value)) {

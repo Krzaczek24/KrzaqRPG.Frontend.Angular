@@ -10,7 +10,7 @@ export function isPalette(value: string | null): value is Palette {
 
 export function readSavedPalette(): Palette {
     const savedPalette = localStorage.getItem(PALETTE_STORAGE_KEY);
-    return isPalette(savedPalette) ? savedPalette : 'arcane';
+    return isPalette(savedPalette) ? savedPalette : 'tavern';
 }
 
 @Injectable({ providedIn: 'root' })

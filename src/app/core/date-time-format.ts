@@ -46,7 +46,8 @@ function readDateFormat(): DateFormat {
 }
 
 function readTimeBeforeDate(): boolean {
-    return localStorage.getItem(TIME_BEFORE_DATE_STORAGE_KEY) === 'true';
+    const savedValue = localStorage.getItem(TIME_BEFORE_DATE_STORAGE_KEY);
+    return savedValue === null ? true : savedValue === 'true';
 }
 
 @Injectable({ providedIn: 'root' })

@@ -5,7 +5,7 @@ const LANGUAGE_STORAGE_KEY = 'krzaq-rpg:language';
 
 @Injectable({ providedIn: 'root' })
 export class I18nService {
-    public readonly language = signal<Language>('pl');
+    public readonly language = signal<Language>('en');
 
     constructor() {
         const savedLanguage = localStorage.getItem(LANGUAGE_STORAGE_KEY);

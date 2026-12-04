@@ -12,12 +12,15 @@ export function isMarkerScale(value: number): boolean {
     );
 }
 
-export function readMarkerScale(storageKey: string): number {
+export function readMarkerScale(
+    storageKey: string,
+    defaultScale: number = DEFAULT_MARKER_SCALE,
+): number {
     const savedScale = localStorage.getItem(storageKey);
     if (savedScale === null) {
-        return DEFAULT_MARKER_SCALE;
+        return defaultScale;
     }
 
     const scale = Number(savedScale);
-    return isMarkerScale(scale) ? scale : DEFAULT_MARKER_SCALE;
+    return isMarkerScale(scale) ? scale : defaultScale;
 }

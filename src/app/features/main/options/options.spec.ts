@@ -84,6 +84,7 @@ describe('Options', () => {
 
     it('should create', () => {
         expect(component).toBeTruthy();
+        expect(component.i18n.language()).toBe('en');
     });
 
     it('should show the hero marker controls by default', () => {
@@ -180,6 +181,7 @@ describe('Options', () => {
     it('should change and persist the selected hero marker', () => {
         const heroMarker = TestBed.inject(HeroMarkerService);
         expect(heroMarker.selectedMarker()).toBe('ranger');
+        expect(heroMarker.scale()).toBe(125);
 
         fixture.nativeElement
             .querySelector('.hero-marker-picker .appearance-dropdown__trigger')
@@ -205,13 +207,13 @@ describe('Options', () => {
 
     it('should save the hero marker backdrop mode and background transparency', () => {
         const backdrop = TestBed.inject(HeroMarkerBackdropService);
-        expect(backdrop.mode()).toBe('none');
+        expect(backdrop.mode()).toBe('outline-background');
         expect(backdrop.backgroundTransparency()).toBe(50);
 
         const slider = fixture.nativeElement.querySelector(
             '#hero-marker-background-transparency',
         ) as HTMLInputElement;
-        expect(slider.disabled).toBe(true);
+        expect(slider.disabled).toBe(false);
 
         fixture.nativeElement
             .querySelector('.hero-marker-backdrop-picker .appearance-dropdown__trigger')
@@ -247,8 +249,8 @@ describe('Options', () => {
             '.hero-marker-route-preview input',
         ) as HTMLInputElement;
 
-        expect(checkbox.checked).toBe(false);
-        expect(routePreview.enabled()).toBe(false);
+        expect(checkbox.checked).toBe(true);
+        expect(routePreview.enabled()).toBe(true);
 
         checkbox.checked = true;
         checkbox.dispatchEvent(new Event('change', { bubbles: true }));
@@ -331,8 +333,8 @@ describe('Options', () => {
         component.optionsSections.selectSection('travel-markers');
         fixture.detectChanges();
         const startMarker = TestBed.inject(TravelStartMarkerService);
-        expect(startMarker.selectedMarker()).toBe('signpost');
-        expect(component.selectedTravelStartMarkerLabel).toBe('Signpost');
+        expect(startMarker.selectedMarker()).toBe('mozaic_compass');
+        expect(component.selectedTravelStartMarkerLabel).toBe('Mozaic Compass');
         expect(startMarker.selectedDisplay()).toBe('both');
 
         fixture.nativeElement
@@ -387,8 +389,8 @@ describe('Options', () => {
         expect(pointMarkers.visitedMarker()).toBe('druid_staff');
         expect(pointMarkers.remainingMarker()).toBe('wizzard_staff');
         expect(component.selectedRemainingPointMarkerLabel).toBe('Wizard Staff');
-        expect(pointMarkers.visitedDisplay()).toBe('none');
-        expect(pointMarkers.remainingDisplay()).toBe('none');
+        expect(pointMarkers.visitedDisplay()).toBe('list');
+        expect(pointMarkers.remainingDisplay()).toBe('list');
         expect(pointMarkers.visitedMarkerImage).toBe('/assets/icons/druid_staff.png');
         expect(pointMarkers.remainingMarkerImage).toBe('/assets/icons/wizzard_staff.png');
 
@@ -484,7 +486,7 @@ describe('Options', () => {
         expect(slider.min).toBe('50');
         expect(slider.max).toBe('200');
         expect(slider.step).toBe('5');
-        expect(slider.value).toBe('100');
+        expect(slider.value).toBe('150');
 
         slider.value = '145';
         slider.dispatchEvent(new Event('input'));
@@ -509,7 +511,7 @@ describe('Options', () => {
         expect(slider.min).toBe('50');
         expect(slider.max).toBe('200');
         expect(slider.step).toBe('5');
-        expect(slider.value).toBe('100');
+        expect(slider.value).toBe('175');
 
         slider.value = '200';
         slider.dispatchEvent(new Event('input'));
@@ -526,7 +528,7 @@ describe('Options', () => {
         expect(slider.min).toBe('50');
         expect(slider.max).toBe('200');
         expect(slider.step).toBe('5');
-        expect(slider.value).toBe('100');
+        expect(slider.value).toBe('125');
 
         slider.value = '175';
         slider.dispatchEvent(new Event('input'));
@@ -621,14 +623,14 @@ describe('Options', () => {
         ) as HTMLInputElement;
         const formats = TestBed.inject(DateTimeFormatService);
 
-        expect(checkbox.checked).toBe(false);
-        expect(formats.timeBeforeDate()).toBe(false);
+        expect(checkbox.checked).toBe(true);
+        expect(formats.timeBeforeDate()).toBe(true);
 
-        checkbox.checked = true;
+        checkbox.checked = false;
         checkbox.dispatchEvent(new Event('change', { bubbles: true }));
         fixture.detectChanges();
 
-        expect(formats.timeBeforeDate()).toBe(true);
-        expect(localStorage.getItem(TIME_BEFORE_DATE_STORAGE_KEY)).toBe('true');
+        expect(formats.timeBeforeDate()).toBe(false);
+        expect(localStorage.getItem(TIME_BEFORE_DATE_STORAGE_KEY)).toBe('false');
     });
 });

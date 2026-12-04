@@ -135,6 +135,8 @@ describe('MainLayout', () => {
         localStorage.removeItem(TIME_FORMAT_STORAGE_KEY);
         localStorage.removeItem(DATE_FORMAT_STORAGE_KEY);
         localStorage.removeItem(TIME_BEFORE_DATE_STORAGE_KEY);
+        localStorage.setItem('krzaq-rpg:language', 'pl');
+        localStorage.setItem(TIME_BEFORE_DATE_STORAGE_KEY, 'false');
         localStorage.removeItem(HERO_MARKER_STORAGE_KEY);
         localStorage.removeItem(HERO_MARKER_SCALE_STORAGE_KEY);
         localStorage.removeItem(TRAVEL_END_MARKER_STORAGE_KEY);
@@ -199,7 +201,7 @@ describe('MainLayout', () => {
         defaultFixture.detectChanges();
 
         expect(defaultFixture.nativeElement.querySelector('.main-layout').dataset.palette).toBe(
-            'arcane',
+            'tavern',
         );
         defaultFixture.destroy();
     });
@@ -443,8 +445,12 @@ describe('MainLayout', () => {
         expect(getComputedStyle(routeStops[0]).gap).toBe('5px');
         expect(
             routeStops.map((stop) => stop.querySelector('img')?.getAttribute('src') ?? null),
-        ).toEqual(['/assets/icons/ranger.png', null, '/assets/icons/simple_cross.png']);
-        expect(routeStops[1].querySelector('.main-layout__route-marker--empty')).not.toBeNull();
+        ).toEqual([
+            '/assets/icons/ranger.png',
+            '/assets/icons/wizzard_staff.png',
+            '/assets/icons/simple_cross.png',
+        ]);
+        expect(routeStops[1].querySelector('.main-layout__route-marker--empty')).toBeNull();
         expect(
             Array.from(
                 rightPanel.querySelectorAll('.main-layout__route-stop .main-layout__travel-time'),
@@ -468,7 +474,7 @@ describe('MainLayout', () => {
         expect(getComputedStyle(travelEnd.parentElement).marginBottom).toBe('8px');
         expect(getComputedStyle(travelEnd.parentElement).justifyContent).toBe('space-between');
 
-        expect(TestBed.inject(TravelStartMarkerService).selectedMarker()).toBe('signpost');
+        expect(TestBed.inject(TravelStartMarkerService).selectedMarker()).toBe('mozaic_compass');
         const pointMarkers = TestBed.inject(TravelPointMarkerService);
         pointMarkers.selectVisitedMarker('monk');
         pointMarkers.selectRemainingMarker('ranger');
@@ -499,7 +505,7 @@ describe('MainLayout', () => {
                 (marker: Element) => marker.getAttribute('src'),
             ),
         ).toEqual([
-            '/assets/icons/signpost.png',
+            '/assets/icons/mozaic_compass.png',
             '/assets/icons/monk.png',
             '/assets/icons/ranger.png',
             '/assets/icons/ranger.png',

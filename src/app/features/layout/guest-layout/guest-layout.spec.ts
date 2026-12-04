@@ -15,7 +15,7 @@ describe('GuestLayout', () => {
 
     beforeEach(async () => {
         localStorage.removeItem(PALETTE_STORAGE_KEY);
-        localStorage.removeItem(LANGUAGE_STORAGE_KEY);
+        localStorage.setItem(LANGUAGE_STORAGE_KEY, 'pl');
 
         await TestBed.configureTestingModule({
             imports: [GuestLayout],
@@ -144,7 +144,7 @@ describe('GuestLayout', () => {
         const paletteButtons = fixture.nativeElement.querySelectorAll('.palette-option');
 
         expect(paletteButtons).toHaveLength(6);
-        expect(fixture.nativeElement.querySelector('.guest-shell').dataset.palette).toBe('arcane');
+        expect(fixture.nativeElement.querySelector('.guest-shell').dataset.palette).toBe('tavern');
 
         paletteButtons[5].click();
         fixture.detectChanges();
@@ -181,7 +181,7 @@ describe('GuestLayout', () => {
         localStorage.setItem(PALETTE_STORAGE_KEY, 'unknown');
         const freshFixture = TestBed.createComponent(GuestLayout);
 
-        expect(freshFixture.componentInstance.selectedPalette).toBe('arcane');
+        expect(freshFixture.componentInstance.selectedPalette).toBe('tavern');
         freshFixture.destroy();
     });
 });

@@ -19,7 +19,7 @@ function isHeroMarkerBackdropMode(value: string | null): value is HeroMarkerBack
 
 function readSavedBackdropMode(): HeroMarkerBackdropMode {
     const savedMode = localStorage.getItem(HERO_MARKER_BACKDROP_STORAGE_KEY);
-    return isHeroMarkerBackdropMode(savedMode) ? savedMode : 'none';
+    return isHeroMarkerBackdropMode(savedMode) ? savedMode : 'outline-background';
 }
 
 function readSavedBackgroundTransparency(): number {

@@ -25,7 +25,7 @@ function readSavedHeroMarker(): HeroMarker {
 @Injectable({ providedIn: 'root' })
 export class HeroMarkerService {
     public readonly selectedMarker = signal(readSavedHeroMarker());
-    public readonly scale = signal(readMarkerScale(HERO_MARKER_SCALE_STORAGE_KEY));
+    public readonly scale = signal(readMarkerScale(HERO_MARKER_SCALE_STORAGE_KEY, 125));
 
     public get selectedMarkerImage(): string {
         return this.imagePathFor(this.selectedMarker());

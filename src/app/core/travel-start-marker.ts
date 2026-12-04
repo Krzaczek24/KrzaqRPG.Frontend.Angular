@@ -12,7 +12,7 @@ export const TRAVEL_START_MARKER_DISPLAY_STORAGE_KEY = 'krzaq-rpg:travel-start-m
 
 function readSavedTravelStartMarker(): HeroMarker {
     const savedMarker = localStorage.getItem(TRAVEL_START_MARKER_STORAGE_KEY);
-    return isHeroMarker(savedMarker) ? savedMarker : 'signpost';
+    return isHeroMarker(savedMarker) ? savedMarker : 'mozaic_compass';
 }
 
 function readSavedTravelStartDisplay(): TravelMarkerDisplay {
